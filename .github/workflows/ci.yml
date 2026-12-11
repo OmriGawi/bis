@@ -22,13 +22,6 @@ jobs:
     steps:
       - uses: actions/checkout@v4
 
-      - name: Select newest Xcode
-        run: |
-          xcode=$(ls -d /Applications/Xcode_*.*.app | sort -V | tail -n 1)
-          echo "Using $xcode"
-          sudo xcode-select -s "$xcode"
-          xcodebuild -version
-
       - name: Pick an iPhone simulator
         id: sim
         run: |
@@ -43,11 +36,9 @@ jobs:
 
       - name: Build and run unit tests
         run: |
-          set -o pipefail
           xcodebuild test \
             -project Bis.xcodeproj \
             -scheme Bis \
             -destination "id=${{ steps.sim.outputs.udid }}" \
             -derivedDataPath DerivedData \
-            CODE_SIGNING_ALLOWED=NO \
-            | grep -vE '^\s+(builtin-|/Applications/Xcode|cd |export )'
+            CODE_SIGNING_ALLOWED=NO

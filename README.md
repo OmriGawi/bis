@@ -45,7 +45,7 @@ In Xcode, choose any iPhone simulator (for example *iPhone 17*) as the destinati
 From the terminal:
 
 ```sh
-# Run the unit tests on a simulator (the same command CI runs)
+# Run the unit tests on a simulator (equivalent to what CI runs)
 xcodebuild test -project Bis.xcodeproj -scheme Bis \
   -destination 'platform=iOS Simulator,name=iPhone 17'
 
@@ -78,7 +78,7 @@ The signing team is left empty in the project on purpose, so each developer pick
 ## CI
 
 `.github/workflows/ci.yml` runs on every pull request and every push to `main`:
-it selects the newest Xcode on GitHub's newest macOS runner, picks an iPhone simulator,
+it uses the default Xcode on GitHub's newest macOS runner, picks an iPhone simulator,
 and runs `xcodebuild test`. The check shows green or red on the PR.
 
 The repo is private, so macOS minutes are limited. To keep CI lean there is a single job,
