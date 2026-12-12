@@ -1,0 +1,282 @@
+import Foundation
+import Observation
+import UserNotifications
+
+/// The three meals Bis reminds you about, in the order you eat them.
+enum Meal: String, CaseIterable, Identifiable {
+    case breakfast, lunch, dinner
+
+    var id: String { rawValue }
+
+    /// Position in the day: breakfast is the first meal you log, dinner the third.
+    var index: Int { Meal.allCases.firstIndex(of: self)! }
+
+    /// When Bis reminds you by default.
+    var defaultTime: MealTime {
+        switch self {
+        case .breakfast: MealTime(hour: 9, minute: 0)
+        case .lunch: MealTime(hour: 13, minute: 30)
+        case .dinner: MealTime(hour: 19, minute: 30)
+        }
+    }
+
+    var name: String {
+        switch self {
+        case .breakfast: String(localized: "Breakfast")
+        case .lunch: String(localized: "Lunch")
+        case .dinner: String(localized: "Dinner")
+        }
+    }
+
+    /// What the reminder says, in Bis' voice.
+    var reminderTitle: String {
+        switch self {
+        case .breakfast: String(localized: "Good morning! Breakfast? 🍙")
+        case .lunch: String(localized: "Psst… lunch? I'm getting hungry 🍙")
+        case .dinner: String(localized: "Dinner time? Let's eat together 🍙")
+        }
+    }
+
+    var reminderBody: String {
+        switch self {
+        case .breakfast: String(localized: "A little something is enough to start the day.")
+        case .lunch: String(localized: "Grab a bite, I'll wait right here.")
+        case .dinner: String(localized: "One more meal and we can rest easy.")
+        }
+    }
+}
+
+/// A time of day, such as 13:30.
+struct MealTime: Equatable, Hashable {
+    var hour: Int
+    var minute: Int
+
+    init(hour: Int, minute: Int) {
+        self.hour = min(max(hour, 0), 23)
+        self.minute = min(max(minute, 0), 59)
+    }
+
+    /// Minutes since midnight; how the time is stored.
+    var minutesSinceMidnight: Int { hour * 60 + minute }
+
+    init(minutesSinceMidnight: Int) {
+        let minutes = min(max(minutesSinceMidnight, 0), 24 * 60 - 1)
+        self.init(hour: minutes / 60, minute: minutes % 60)
+    }
+}
+
+/// Whether reminders are on and when each meal's reminder rings. Kept on the device.
+@Observable
+final class ReminderSettings {
+    var isEnabled: Bool {
+        didSet { defaults.set(isEnabled, forKey: Key.enabled) }
+    }
+
+    private(set) var times: [Meal: MealTime]
+
+    /// True once Bis asked about notifications, so the friendly prompt shows only once.
+    var hasAskedPermission: Bool {
+        didSet { defaults.set(hasAskedPermission, forKey: Key.asked) }
+    }
+
+    @ObservationIgnored private let defaults: UserDefaults
+
+    private enum Key {
+        static let enabled = "reminders.enabled"
+        static let asked = "reminders.askedPermission"
+        static func time(_ meal: Meal) -> String { "reminders.\(meal.rawValue).minutes" }
+    }
+
+    init(defaults: UserDefaults = .standard) {
+        self.defaults = defaults
+        isEnabled = defaults.object(forKey: Key.enabled) as? Bool ?? true
+        hasAskedPermission = defaults.bool(forKey: Key.asked)
+        var times: [Meal: MealTime] = [:]
+        for meal in Meal.allCases {
+            if let minutes = defaults.object(forKey: Key.time(meal)) as? Int {
+                times[meal] = MealTime(minutesSinceMidnight: minutes)
+            } else {
+                times[meal] = meal.defaultTime
+            }
+        }
+        self.times = times
+    }
+
+    func time(for meal: Meal) -> MealTime { times[meal] ?? meal.defaultTime }
+
+    func setTime(_ time: MealTime, for meal: Meal) {
+        times[meal] = time
+        defaults.set(time.minutesSinceMidnight, forKey: Key.time(meal))
+    }
+
+    func resetTimes() {
+        for meal in Meal.allCases { setTime(meal.defaultTime, for: meal) }
+    }
+}
+
+/// One reminder to deliver at a moment in time.
+struct ReminderRequest: Equatable, Sendable {
+    let id: String
+    let meal: Meal
+    let date: Date
+    let title: String
+    let body: String
+}
+
+/// Works out which reminders should be waiting, with no side effects.
+enum ReminderPlanner {
+    /// Every reminder id starts with this, so Bis only ever touches its own.
+    static let idPrefix = "bis.meal."
+
+    /// How many days of reminders to keep queued, so they keep coming even if
+    /// the app stays closed for a while (3 meals × 7 days stays well under
+    /// iOS's limit of 64 pending notifications).
+    static let daysAhead = 7
+
+    /// The reminders to queue from `now` on.
+    ///
+    /// A reminder is skipped when its time has passed, or when it is today's
+    /// and that meal was already logged: with one meal logged, breakfast is
+    /// done; with two, lunch is too.
+    static func plan(
+        settings: ReminderSettings,
+        mealsToday: Int,
+        now: Date,
+        calendar: Calendar,
+        days: Int = daysAhead
+    ) -> [ReminderRequest] {
+        guard settings.isEnabled else { return [] }
+        let today = calendar.startOfDay(for: now)
+        var requests: [ReminderRequest] = []
+        for offset in 0..<max(days, 0) {
+            guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { continue }
+            for meal in Meal.allCases {
+                if offset == 0 && mealsToday > meal.index { continue }
+                let time = settings.time(for: meal)
+                guard let date = calendar.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: day),
+                      date > now else { continue }
+                requests.append(ReminderRequest(
+                    id: idPrefix + meal.rawValue + "." + dayKey(for: day, calendar: calendar),
+                    meal: meal,
+                    date: date,
+                    title: meal.reminderTitle,
+                    body: meal.reminderBody
+                ))
+            }
+        }
+        return requests
+    }
+
+    private static func dayKey(for date: Date, calendar: Calendar) -> String {
+        let parts = calendar.dateComponents([.year, .month, .day], from: date)
+        return String(format: "%04d-%02d-%02d", parts.year ?? 0, parts.month ?? 0, parts.day ?? 0)
+    }
+}
+
+/// Whether Bis may send notifications.
+enum ReminderPermission: Equatable {
+    case notDetermined, allowed, denied
+}
+
+/// The slice of the notification center Bis uses; tests swap in a fake.
+protocol NotificationCenterClient: AnyObject {
+    func permission() async -> ReminderPermission
+    /// Shows the system prompt. Returns whether notifications are allowed.
+    func requestPermission() async -> Bool
+    func pendingIDs() async -> [String]
+    func add(_ request: ReminderRequest, calendar: Calendar) async throws
+    func removePending(ids: [String])
+}
+
+/// The real notification center.
+final class SystemNotificationCenter: NotificationCenterClient {
+    private var center: UNUserNotificationCenter { .current() }
+
+    func permission() async -> ReminderPermission {
+        switch await center.notificationSettings().authorizationStatus {
+        case .notDetermined: .notDetermined
+        case .denied: .denied
+        default: .allowed
+        }
+    }
+
+    func requestPermission() async -> Bool {
+        (try? await center.requestAuthorization(options: [.alert, .sound, .badge])) ?? false
+    }
+
+    func pendingIDs() async -> [String] {
+        await center.pendingNotificationRequests().map(\.identifier)
+    }
+
+    func add(_ request: ReminderRequest, calendar: Calendar) async throws {
+        let content = UNMutableNotificationContent()
+        content.title = request.title
+        content.body = request.body
+        content.sound = .default
+        let components = calendar.dateComponents([.year, .month, .day, .hour, .minute], from: request.date)
+        let trigger = UNCalendarNotificationTrigger(dateMatching: components, repeats: false)
+        try await center.add(UNNotificationRequest(identifier: request.id, content: content, trigger: trigger))
+    }
+
+    func removePending(ids: [String]) {
+        center.removePendingNotificationRequests(withIdentifiers: ids)
+    }
+}
+
+/// Keeps the queued reminders in line with the settings and today's meals.
+///
+/// Call `reschedule(mealsToday:)` whenever either changes: it clears Bis'
+/// pending reminders and queues the ones `ReminderPlanner` asks for. The clock
+/// and calendar are injected so tests can pick the time.
+final class ReminderScheduler {
+    let settings: ReminderSettings
+    private let center: NotificationCenterClient
+    private let calendar: Calendar
+    private let now: () -> Date
+    private var lastRun: Task<Void, Never>?
+
+    init(
+        settings: ReminderSettings = ReminderSettings(),
+        center: NotificationCenterClient = SystemNotificationCenter(),
+        calendar: Calendar = .autoupdatingCurrent,
+        now: @escaping () -> Date = Date.init
+    ) {
+        self.settings = settings
+        self.center = center
+        self.calendar = calendar
+        self.now = now
+    }
+
+    func permission() async -> ReminderPermission {
+        await center.permission()
+    }
+
+    /// Asks iOS for permission and marks the question as asked.
+    @discardableResult
+    func requestPermission() async -> Bool {
+        settings.hasAskedPermission = true
+        return await center.requestPermission()
+    }
+
+    /// Replaces Bis' pending reminders with the ones due from now on.
+    /// Runs one at a time, so quick changes in a row never interleave.
+    func reschedule(mealsToday: Int) async {
+        let previous = lastRun
+        let run = Task {
+            await previous?.value
+            await apply(mealsToday: mealsToday)
+        }
+        lastRun = run
+        await run.value
+    }
+
+    private func apply(mealsToday: Int) async {
+        let ours = await center.pendingIDs().filter { $0.hasPrefix(ReminderPlanner.idPrefix) }
+        if !ours.isEmpty { center.removePending(ids: ours) }
+        guard settings.isEnabled, await center.permission() == .allowed else { return }
+        let requests = ReminderPlanner.plan(settings: settings, mealsToday: mealsToday, now: now(), calendar: calendar)
+        for request in requests {
+            try? await center.add(request, calendar: calendar)
+        }
+    }
+}

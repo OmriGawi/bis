@@ -3,6 +3,7 @@ import SwiftUI
 /// The home screen: Bis in the middle, today's meals and one button.
 struct HomeView: View {
     @State private var tracker: MealTracker
+    @State private var reminders: ReminderScheduler
     @State private var isEating = false
     @State private var eatingTask: Task<Void, Never>?
     @Environment(\.scenePhase) private var scenePhase
@@ -10,14 +11,16 @@ struct HomeView: View {
     /// How long Bis shows the eating pose after a tap.
     static let eatingDuration: Duration = .seconds(1.2)
 
-    init(tracker: MealTracker = MealTracker()) {
+    init(tracker: MealTracker = MealTracker(), reminders: ReminderScheduler = ReminderScheduler()) {
         _tracker = State(initialValue: tracker)
+        _reminders = State(initialValue: reminders)
     }
 
     var body: some View {
         TimelineView(.everyMinute) { timeline in
             screen(for: DayPart(date: timeline.date))
         }
+        .mealReminders(reminders, mealsToday: tracker.mealsToday)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { tracker.refresh() }
         }
