@@ -106,16 +106,20 @@ struct MealRemindersTests {
         #expect(plan(eaten: [date(12, 13)], at: date(12, 13, 1), days: 1).map(\.meal) == [.dinner])
     }
 
+    @Test func lateDinnerAfterMidnightKeepsBreakfast() {
+        #expect(plan(eaten: [date(12, 0, 30)], at: date(12, 0, 31), days: 1).map(\.meal) == [.breakfast, .lunch, .dinner])
+    }
+
     @Test func earlyBreakfastKeepsLunchAndDinner() {
         #expect(plan(eaten: [date(12, 6)], at: date(12, 6, 1), days: 1).map(\.meal) == [.lunch, .dinner])
     }
 
     @Test(arguments: [
-        (11, 14, Meal.breakfast), (11, 15, .lunch), (16, 29, .lunch), (16, 30, .dinner), (23, 0, .dinner),
+        (0, 30, Meal?.none), (2, 14, nil), (2, 15, .breakfast), (11, 14, .breakfast), (11, 15, .lunch), (16, 29, .lunch), (16, 30, .dinner), (23, 0, .dinner),
     ])
-    func eachMealOwnsTheTimeClosestToIt(hour: Int, minute: Int, meal: Meal) {
+    func eachMealOwnsTheTimeClosestToIt(hour: Int, minute: Int, meal: Meal?) {
         let settings = ReminderSettings(defaults: defaults)
-        #expect(ReminderPlanner.loggedMeals([date(12, hour, minute)], settings: settings, calendar: calendar) == [meal])
+        #expect(ReminderPlanner.loggedMeals([date(12, hour, minute)], settings: settings, calendar: calendar) == Set([meal].compactMap { $0 }))
     }
 
     @Test func outOfOrderTimesMatchByTime() {
@@ -190,8 +194,8 @@ struct MealRemindersTests {
 
     @Test func allMealsLoggedLeavesNothingToday() async {
         let center = FakeNotificationCenter()
-        let scheduler = makeScheduler(center: center, clock: TestClock(date(12, 19, 45)))
-        await scheduler.reschedule(loggedToday: [date(12, 8), date(12, 13), date(12, 19, 40)])
+        let scheduler = makeScheduler(center: center, clock: TestClock(date(12, 19, 5)))
+        await scheduler.reschedule(loggedToday: [date(12, 8), date(12, 13), date(12, 19)])
         #expect(center.sorted.first?.date == date(13, 9))
     }
 

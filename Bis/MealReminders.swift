@@ -166,8 +166,8 @@ enum ReminderPlanner {
 
     /// The meals that meals logged at `times` stand for. Each meal owns the
     /// part of the day closest to its reminder time, split halfway between
-    /// neighbouring reminders, so skipping breakfast and eating at 13:00
-    /// counts as lunch.
+    /// neighbouring reminders (wrapping past midnight), so skipping breakfast
+    /// and eating at 13:00 counts as lunch, and a 00:30 snack still counts as last night's dinner.
     static func loggedMeals(_ times: [Date], settings: ReminderSettings, calendar: Calendar) -> Set<Meal> {
         let slots = Meal.allCases.sorted {
             settings.time(for: $0).minutesSinceMidnight < settings.time(for: $1).minutesSinceMidnight
@@ -176,6 +176,9 @@ enum ReminderPlanner {
         for time in times {
             let parts = calendar.dateComponents([.hour, .minute], from: time)
             let minute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+            let overnight = settings.time(for: slots[0]).minutesSinceMidnight
+                + settings.time(for: slots[slots.count - 1]).minutesSinceMidnight - 24 * 60
+            if 2 * minute < overnight { continue }
             var slot = slots[0]
             for (earlier, later) in zip(slots, slots.dropFirst()) {
                 let halfway = settings.time(for: earlier).minutesSinceMidnight + settings.time(for: later).minutesSinceMidnight
