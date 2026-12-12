@@ -20,9 +20,6 @@ struct ReminderTime: Hashable, Comparable, Sendable {
         self.init(hour: minutes / 60, minute: minutes % 60)
     }
 
-    /// The hour and minute to hand to a calendar trigger.
-    var dateComponents: DateComponents { DateComponents(hour: hour, minute: minute) }
-
     static func < (lhs: ReminderTime, rhs: ReminderTime) -> Bool {
         lhs.minutesSinceMidnight < rhs.minutesSinceMidnight
     }
@@ -102,6 +99,11 @@ final class BisSettings {
         mealsPerDay = meals
         if times.count == mealsPerDay { reminderTimes = times }
         hasFinishedOnboarding = true
+    }
+
+    /// The home screen's meal tracker, aiming for `mealsPerDay` meals.
+    func makeMealTracker() -> MealTracker {
+        MealTracker(goal: mealsPerDay, defaults: defaults)
     }
 
     /// Suggested reminder times for a number of meals a day.

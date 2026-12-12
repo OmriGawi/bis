@@ -1,25 +1,11 @@
 import SwiftUI
 import UserNotifications
 
-/// Asks iOS for permission to show meal reminders.
-protocol NotificationPermissionRequesting {
-    func requestPermission() async
-}
-
-/// The real system prompt.
-struct SystemNotificationPermission: NotificationPermissionRequesting {
-    func requestPermission() async {
-        _ = try? await UNUserNotificationCenter.current()
-            .requestAuthorization(options: [.alert, .sound, .badge])
-    }
-}
-
 /// First launch: meet Bis, pick meals a day, pick reminder times, then allow notifications.
 ///
 /// Choices stay a draft until the end (or Skip), then go into `BisSettings` at once.
 struct OnboardingView: View {
     let settings: BisSettings
-    let permission: NotificationPermissionRequesting
 
     enum Step: Int, CaseIterable {
         case hello, meals, times
@@ -30,9 +16,8 @@ struct OnboardingView: View {
     @State private var times: [ReminderTime]
     @State private var isFinishing = false
 
-    init(settings: BisSettings, permission: NotificationPermissionRequesting = SystemNotificationPermission()) {
+    init(settings: BisSettings) {
         self.settings = settings
-        self.permission = permission
         _meals = State(initialValue: settings.mealsPerDay)
         _times = State(initialValue: settings.reminderTimes)
     }
@@ -212,7 +197,8 @@ struct OnboardingView: View {
     private func finish() {
         isFinishing = true
         Task {
-            await permission.requestPermission()
+            _ = try? await UNUserNotificationCenter.current()
+                .requestAuthorization(options: [.alert, .sound, .badge])
             withAnimation { save() }
         }
     }

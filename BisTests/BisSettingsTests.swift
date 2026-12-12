@@ -39,7 +39,7 @@ struct BisSettingsTests {
     @Test func homeScreenGoalFollowsMealsPerDay() {
         let settings = makeSettings()
         settings.completeOnboarding(mealsPerDay: 4, reminderTimes: BisSettings.suggestedReminderTimes(for: 4))
-        #expect(MealTracker(goal: settings.mealsPerDay, defaults: defaults).goal == 4)
+        #expect(settings.makeMealTracker().goal == 4)
     }
 
     @Test func timesThatDoNotMatchTheMealCountFallBackToSuggestions() {
@@ -75,6 +75,5 @@ struct BisSettingsTests {
         let time = ReminderTime(hour: 18, minute: 30)
         #expect(time.minutesSinceMidnight == 1110)
         #expect(ReminderTime(minutesSinceMidnight: 1110) == time)
-        #expect(time.dateComponents == DateComponents(hour: 18, minute: 30))
     }
 }

@@ -17,7 +17,7 @@ struct RootView: View {
 
     var body: some View {
         if settings.hasFinishedOnboarding {
-            HomeView(tracker: MealTracker(goal: settings.mealsPerDay))
+            HomeView(tracker: settings.makeMealTracker())
                 // A new meal count builds a new tracker with the new goal.
                 .id(settings.mealsPerDay)
                 .transition(.opacity)
