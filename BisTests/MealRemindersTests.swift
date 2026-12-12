@@ -54,8 +54,8 @@ struct MealRemindersTests {
         calendar.date(from: DateComponents(year: 2026, month: 12, day: day, hour: hour, minute: minute))!
     }
 
-    func plan(mealsToday: Int = 0, at now: Date, days: Int = ReminderPlanner.daysAhead, settings: ReminderSettings? = nil) -> [ReminderRequest] {
-        ReminderPlanner.plan(settings: settings ?? ReminderSettings(defaults: defaults), mealsToday: mealsToday, now: now, calendar: calendar, days: days)
+    func plan(eaten: [Date] = [], at now: Date, days: Int = ReminderPlanner.daysAhead, settings: ReminderSettings? = nil) -> [ReminderRequest] {
+        ReminderPlanner.plan(settings: settings ?? ReminderSettings(defaults: defaults), loggedToday: eaten, now: now, calendar: calendar, days: days)
     }
 
     func makeScheduler(center: FakeNotificationCenter, clock: TestClock) -> ReminderScheduler {
@@ -79,8 +79,6 @@ struct MealRemindersTests {
         let reloaded = ReminderSettings(defaults: defaults)
         #expect(reloaded.time(for: .lunch) == MealTime(hour: 12, minute: 15))
         #expect(!reloaded.isEnabled)
-        reloaded.resetTimes()
-        #expect(ReminderSettings(defaults: defaults).time(for: .lunch) == MealTime(hour: 13, minute: 30))
     }
 
     // MARK: Planning
@@ -100,15 +98,46 @@ struct MealRemindersTests {
         #expect(plan(at: date(12, 13, 30), days: 1).map(\.meal) == [.dinner])
     }
 
+    @Test func breakfastAtHalfPastEightKeepsLunch() {
+        #expect(plan(eaten: [date(12, 8, 30)], at: date(12, 8, 31), days: 1).map(\.meal) == [.lunch, .dinner])
+    }
+
+    @Test func skippedBreakfastThenLunchCancelsLunch() {
+        #expect(plan(eaten: [date(12, 13)], at: date(12, 13, 1), days: 1).map(\.meal) == [.dinner])
+    }
+
+    @Test func earlyBreakfastKeepsLunchAndDinner() {
+        #expect(plan(eaten: [date(12, 6)], at: date(12, 6, 1), days: 1).map(\.meal) == [.lunch, .dinner])
+    }
+
     @Test(arguments: [
-        (0, [Meal.breakfast, .lunch, .dinner]), (1, [.lunch, .dinner]), (2, [.dinner]), (3, []), (5, []),
+        (11, 14, Meal.breakfast), (11, 15, .lunch), (16, 29, .lunch), (16, 30, .dinner), (23, 0, .dinner),
     ])
-    func loggedMealsAreSkippedToday(meals: Int, expected: [Meal]) {
-        #expect(plan(mealsToday: meals, at: date(12, 7), days: 1).map(\.meal) == expected)
+    func eachMealOwnsTheTimeClosestToIt(hour: Int, minute: Int, meal: Meal) {
+        let settings = ReminderSettings(defaults: defaults)
+        #expect(ReminderPlanner.loggedMeals([date(12, hour, minute)], settings: settings, calendar: calendar) == [meal])
+    }
+
+    @Test func outOfOrderTimesMatchByTime() {
+        let settings = ReminderSettings(defaults: defaults)
+        settings.setTime(MealTime(hour: 14, minute: 0), for: .breakfast)
+        settings.setTime(MealTime(hour: 10, minute: 0), for: .lunch)
+        let reminders = plan(eaten: [date(12, 9, 30)], at: date(12, 9, 31), days: 1, settings: settings)
+        #expect(reminders.map(\.meal) == [.breakfast, .dinner])
+    }
+
+    @Test func threeMealsCancelTheRestOfToday() {
+        let eaten = [date(12, 8), date(12, 13), date(12, 19)]
+        #expect(plan(eaten: eaten, at: date(12, 19, 1), days: 1).isEmpty)
+    }
+
+    @Test func yesterdaysMealsDoNotCancelToday() {
+        let eaten = [date(11, 9), date(11, 13), date(11, 19)]
+        #expect(plan(eaten: eaten, at: date(12, 7), days: 1).map(\.meal) == [.breakfast, .lunch, .dinner])
     }
 
     @Test func loggedMealsOnlyCountForToday() {
-        let reminders = plan(mealsToday: 3, at: date(12, 7), days: 2)
+        let reminders = plan(eaten: [date(12, 6), date(12, 13), date(12, 18)], at: date(12, 18, 1), days: 2)
         #expect(reminders.map(\.date) == [date(13, 9), date(13, 13, 30), date(13, 19, 30)])
     }
 
@@ -142,7 +171,7 @@ struct MealRemindersTests {
     @Test func schedulesTheWeekWhenAllowed() async {
         let center = FakeNotificationCenter()
         let scheduler = makeScheduler(center: center, clock: TestClock(date(12, 7)))
-        await scheduler.reschedule(mealsToday: 0)
+        await scheduler.reschedule(loggedToday: [])
         #expect(center.pending.count == 3 * ReminderPlanner.daysAhead)
         #expect(center.sorted.first?.date == date(12, 9))
     }
@@ -150,10 +179,10 @@ struct MealRemindersTests {
     @Test func loggingAMealCancelsItsReminder() async {
         let center = FakeNotificationCenter()
         let scheduler = makeScheduler(center: center, clock: TestClock(date(12, 8)))
-        await scheduler.reschedule(mealsToday: 0)
+        await scheduler.reschedule(loggedToday: [])
         #expect(center.sorted.first?.meal == .breakfast)
 
-        await scheduler.reschedule(mealsToday: 1)
+        await scheduler.reschedule(loggedToday: [date(12, 8)])
         #expect(center.sorted.first?.meal == .lunch)
         #expect(center.sorted.first?.date == date(12, 13, 30))
         #expect(!center.pending.values.contains { $0.meal == .breakfast && $0.date < date(13, 0) })
@@ -161,8 +190,8 @@ struct MealRemindersTests {
 
     @Test func allMealsLoggedLeavesNothingToday() async {
         let center = FakeNotificationCenter()
-        let scheduler = makeScheduler(center: center, clock: TestClock(date(12, 8)))
-        await scheduler.reschedule(mealsToday: 3)
+        let scheduler = makeScheduler(center: center, clock: TestClock(date(12, 19, 45)))
+        await scheduler.reschedule(loggedToday: [date(12, 8), date(12, 13), date(12, 19, 40)])
         #expect(center.sorted.first?.date == date(13, 9))
     }
 
@@ -170,9 +199,10 @@ struct MealRemindersTests {
         let clock = TestClock(date(12, 20))
         let center = FakeNotificationCenter()
         let scheduler = makeScheduler(center: center, clock: clock)
-        await scheduler.reschedule(mealsToday: 3)
+        let eaten = [date(12, 8), date(12, 13), date(12, 19, 40)]
+        await scheduler.reschedule(loggedToday: eaten)
         clock.now = date(13, 0, 5)
-        await scheduler.reschedule(mealsToday: 0)
+        await scheduler.reschedule(loggedToday: [])
         #expect(center.sorted.first?.date == date(13, 9))
         #expect(center.sorted.last?.date == date(19, 19, 30))
     }
@@ -180,18 +210,18 @@ struct MealRemindersTests {
     @Test func turningOffCancelsEverything() async {
         let center = FakeNotificationCenter()
         let scheduler = makeScheduler(center: center, clock: TestClock(date(12, 7)))
-        await scheduler.reschedule(mealsToday: 0)
+        await scheduler.reschedule(loggedToday: [])
         scheduler.settings.isEnabled = false
-        await scheduler.reschedule(mealsToday: 0)
+        await scheduler.reschedule(loggedToday: [])
         #expect(center.pending.isEmpty)
     }
 
     @Test func changingATimeMovesTheReminder() async {
         let center = FakeNotificationCenter()
         let scheduler = makeScheduler(center: center, clock: TestClock(date(12, 7)))
-        await scheduler.reschedule(mealsToday: 0)
+        await scheduler.reschedule(loggedToday: [])
         scheduler.settings.setTime(MealTime(hour: 12, minute: 0), for: .lunch)
-        await scheduler.reschedule(mealsToday: 0)
+        await scheduler.reschedule(loggedToday: [])
         let lunches = center.sorted.filter { $0.meal == .lunch }
         #expect(lunches.count == ReminderPlanner.daysAhead)
         #expect(lunches.first?.date == date(12, 12))
@@ -201,7 +231,7 @@ struct MealRemindersTests {
     func nothingIsQueuedWithoutPermission(status: ReminderPermission) async {
         let center = FakeNotificationCenter(status: status)
         let scheduler = makeScheduler(center: center, clock: TestClock(date(12, 7)))
-        await scheduler.reschedule(mealsToday: 0)
+        await scheduler.reschedule(loggedToday: [])
         #expect(center.pending.isEmpty)
         #expect(center.permissionRequests == 0)
     }
@@ -211,7 +241,7 @@ struct MealRemindersTests {
         center.otherIDs = ["someone.else"]
         let scheduler = makeScheduler(center: center, clock: TestClock(date(12, 7)))
         scheduler.settings.isEnabled = false
-        await scheduler.reschedule(mealsToday: 0)
+        await scheduler.reschedule(loggedToday: [])
         #expect(center.otherIDs == ["someone.else"])
     }
 
@@ -222,7 +252,7 @@ struct MealRemindersTests {
         let allowed = await scheduler.requestPermission()
         #expect(allowed)
         #expect(ReminderSettings(defaults: defaults).hasAskedPermission)
-        await scheduler.reschedule(mealsToday: 0)
+        await scheduler.reschedule(loggedToday: [])
         #expect(center.pending.count == 3 * ReminderPlanner.daysAhead)
     }
 }

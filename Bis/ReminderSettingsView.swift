@@ -4,7 +4,7 @@ import UIKit
 /// The settings sheet: reminders on or off, and when each meal's reminder rings.
 struct ReminderSettingsView: View {
     let scheduler: ReminderScheduler
-    let mealsToday: Int
+    let loggedToday: [Date]
     @State private var permission: ReminderPermission = .allowed
     @Environment(\.dismiss) private var dismiss
     @Environment(\.openURL) private var openURL
@@ -18,6 +18,20 @@ struct ReminderSettingsView: View {
                     Toggle("Meal reminders", isOn: enabledBinding)
                 } footer: {
                     Text("Bis only nudges you about a meal you haven't logged yet.")
+                }
+
+                if settings.isEnabled && permission == .notDetermined {
+                    Section {
+                        Button("Allow notifications") {
+                            Task {
+                                await scheduler.requestPermission()
+                                permission = await scheduler.permission()
+                                await scheduler.reschedule(loggedToday: loggedToday)
+                            }
+                        }
+                    } footer: {
+                        Text("Bis needs your OK before reminders can ring.")
+                    }
                 }
 
                 if settings.isEnabled && permission == .denied {
@@ -36,12 +50,6 @@ struct ReminderSettingsView: View {
                     Section("Remind me at") {
                         ForEach(Meal.allCases) { meal in
                             DatePicker(meal.name, selection: timeBinding(for: meal), displayedComponents: .hourAndMinute)
-                        }
-                    }
-                    Section {
-                        Button("Reset to default times") {
-                            settings.resetTimes()
-                            update()
                         }
                     }
                 }
@@ -67,7 +75,7 @@ struct ReminderSettingsView: View {
                     await scheduler.requestPermission()
                 }
                 permission = await scheduler.permission()
-                await scheduler.reschedule(mealsToday: mealsToday)
+                await scheduler.reschedule(loggedToday: loggedToday)
             }
         }
     }
@@ -84,7 +92,7 @@ struct ReminderSettingsView: View {
     }
 
     private func update() {
-        Task { await scheduler.reschedule(mealsToday: mealsToday) }
+        Task { await scheduler.reschedule(loggedToday: loggedToday) }
     }
 }
 
@@ -93,7 +101,7 @@ struct ReminderSettingsView: View {
 /// rescheduling whenever the meal count changes or the app comes back.
 struct MealRemindersModifier: ViewModifier {
     let scheduler: ReminderScheduler
-    let mealsToday: Int
+    let loggedToday: [Date]
     @State private var showsSettings = false
     @State private var showsPermissionAsk = false
     @Environment(\.scenePhase) private var scenePhase
@@ -115,13 +123,13 @@ struct MealRemindersModifier: ViewModifier {
                 .padding(.top, 8)
             }
             .sheet(isPresented: $showsSettings) {
-                ReminderSettingsView(scheduler: scheduler, mealsToday: mealsToday)
+                ReminderSettingsView(scheduler: scheduler, loggedToday: loggedToday)
             }
             .alert("Can I nudge you at mealtimes? 🍙", isPresented: $showsPermissionAsk) {
                 Button("Yes, please") {
                     Task {
                         await scheduler.requestPermission()
-                        await scheduler.reschedule(mealsToday: mealsToday)
+                        await scheduler.reschedule(loggedToday: loggedToday)
                     }
                 }
                 Button("Not now", role: .cancel) {
@@ -130,14 +138,14 @@ struct MealRemindersModifier: ViewModifier {
             } message: {
                 Text("I'll only remind you if you haven't eaten yet.")
             }
-            .task { await scheduler.reschedule(mealsToday: mealsToday) }
+            .task { await scheduler.reschedule(loggedToday: loggedToday) }
             .onChange(of: scenePhase) { _, phase in
-                if phase == .active { Task { await scheduler.reschedule(mealsToday: mealsToday) } }
+                if phase == .active { Task { await scheduler.reschedule(loggedToday: loggedToday) } }
             }
-            .onChange(of: mealsToday) { old, new in
+            .onChange(of: loggedToday) { old, new in
                 Task {
-                    await scheduler.reschedule(mealsToday: new)
-                    if new > old { await askAfterFirstMeal() }
+                    await scheduler.reschedule(loggedToday: new)
+                    if new.count > old.count { await askAfterFirstMeal() }
                 }
             }
     }
@@ -153,7 +161,7 @@ struct MealRemindersModifier: ViewModifier {
 }
 
 extension View {
-    func mealReminders(_ scheduler: ReminderScheduler, mealsToday: Int) -> some View {
-        modifier(MealRemindersModifier(scheduler: scheduler, mealsToday: mealsToday))
+    func mealReminders(_ scheduler: ReminderScheduler, loggedToday: [Date]) -> some View {
+        modifier(MealRemindersModifier(scheduler: scheduler, loggedToday: loggedToday))
     }
 }

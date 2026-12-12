@@ -20,7 +20,7 @@ struct HomeView: View {
         TimelineView(.everyMinute) { timeline in
             screen(for: DayPart(date: timeline.date))
         }
-        .mealReminders(reminders, mealsToday: tracker.mealsToday)
+        .mealReminders(reminders, loggedToday: tracker.mealTimesToday)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { tracker.refresh() }
         }

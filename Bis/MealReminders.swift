@@ -8,9 +8,6 @@ enum Meal: String, CaseIterable, Identifiable {
 
     var id: String { rawValue }
 
-    /// Position in the day: breakfast is the first meal you log, dinner the third.
-    var index: Int { Meal.allCases.firstIndex(of: self)! }
-
     /// When Bis reminds you by default.
     var defaultTime: MealTime {
         switch self {
@@ -108,10 +105,6 @@ final class ReminderSettings {
         times[meal] = time
         defaults.set(time.minutesSinceMidnight, forKey: Key.time(meal))
     }
-
-    func resetTimes() {
-        for meal in Meal.allCases { setTime(meal.defaultTime, for: meal) }
-    }
 }
 
 /// One reminder to deliver at a moment in time.
@@ -136,22 +129,26 @@ enum ReminderPlanner {
     /// The reminders to queue from `now` on.
     ///
     /// A reminder is skipped when its time has passed, or when it is today's
-    /// and that meal was already logged: with one meal logged, breakfast is
-    /// done; with two, lunch is too.
+    /// and that meal was already logged (see `loggedMeals`).
     static func plan(
         settings: ReminderSettings,
-        mealsToday: Int,
+        loggedToday: [Date],
         now: Date,
         calendar: Calendar,
         days: Int = daysAhead
     ) -> [ReminderRequest] {
         guard settings.isEnabled else { return [] }
         let today = calendar.startOfDay(for: now)
+        let done = loggedMeals(
+            loggedToday.filter { calendar.isDate($0, inSameDayAs: now) },
+            settings: settings,
+            calendar: calendar
+        )
         var requests: [ReminderRequest] = []
         for offset in 0..<max(days, 0) {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { continue }
             for meal in Meal.allCases {
-                if offset == 0 && mealsToday > meal.index { continue }
+                if offset == 0 && done.contains(meal) { continue }
                 let time = settings.time(for: meal)
                 guard let date = calendar.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: day),
                       date > now else { continue }
@@ -165,6 +162,28 @@ enum ReminderPlanner {
             }
         }
         return requests
+    }
+
+    /// The meals that meals logged at `times` stand for. Each meal owns the
+    /// part of the day closest to its reminder time, split halfway between
+    /// neighbouring reminders, so skipping breakfast and eating at 13:00
+    /// counts as lunch.
+    static func loggedMeals(_ times: [Date], settings: ReminderSettings, calendar: Calendar) -> Set<Meal> {
+        let slots = Meal.allCases.sorted {
+            settings.time(for: $0).minutesSinceMidnight < settings.time(for: $1).minutesSinceMidnight
+        }
+        var meals = Set<Meal>()
+        for time in times {
+            let parts = calendar.dateComponents([.hour, .minute], from: time)
+            let minute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)
+            var slot = slots[0]
+            for (earlier, later) in zip(slots, slots.dropFirst()) {
+                let halfway = settings.time(for: earlier).minutesSinceMidnight + settings.time(for: later).minutesSinceMidnight
+                if 2 * minute >= halfway { slot = later }
+            }
+            meals.insert(slot)
+        }
+        return meals
     }
 
     private static func dayKey(for date: Date, calendar: Calendar) -> String {
@@ -225,7 +244,7 @@ final class SystemNotificationCenter: NotificationCenterClient {
 
 /// Keeps the queued reminders in line with the settings and today's meals.
 ///
-/// Call `reschedule(mealsToday:)` whenever either changes: it clears Bis'
+/// Call `reschedule(loggedToday:)` whenever either changes: it clears Bis'
 /// pending reminders and queues the ones `ReminderPlanner` asks for. The clock
 /// and calendar are injected so tests can pick the time.
 final class ReminderScheduler {
@@ -260,21 +279,21 @@ final class ReminderScheduler {
 
     /// Replaces Bis' pending reminders with the ones due from now on.
     /// Runs one at a time, so quick changes in a row never interleave.
-    func reschedule(mealsToday: Int) async {
+    func reschedule(loggedToday: [Date]) async {
         let previous = lastRun
         let run = Task {
             await previous?.value
-            await apply(mealsToday: mealsToday)
+            await apply(loggedToday: loggedToday)
         }
         lastRun = run
         await run.value
     }
 
-    private func apply(mealsToday: Int) async {
+    private func apply(loggedToday: [Date]) async {
         let ours = await center.pendingIDs().filter { $0.hasPrefix(ReminderPlanner.idPrefix) }
         if !ours.isEmpty { center.removePending(ids: ours) }
         guard settings.isEnabled, await center.permission() == .allowed else { return }
-        let requests = ReminderPlanner.plan(settings: settings, mealsToday: mealsToday, now: now(), calendar: calendar)
+        let requests = ReminderPlanner.plan(settings: settings, loggedToday: loggedToday, now: now(), calendar: calendar)
         for request in requests {
             try? await center.add(request, calendar: calendar)
         }
