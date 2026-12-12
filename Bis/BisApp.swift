@@ -4,7 +4,7 @@ import SwiftUI
 struct BisApp: App {
     var body: some Scene {
         WindowGroup {
-            ContentView()
+            HomeView()
         }
     }
 }
