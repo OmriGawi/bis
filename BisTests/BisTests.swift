@@ -140,8 +140,8 @@ struct DayPartTests {
     @Test func partUsesTheLocalClock() {
         var calendar = Calendar(identifier: .gregorian)
         calendar.timeZone = TimeZone(identifier: "Asia/Jerusalem")!
-        let date = calendar.date(from: DateComponents(year: 2026, month: 12, day: 12, hour: 22, minute: 5))!
-        #expect(DayPart(date: date, calendar: calendar) == .night)
+        let date = calendar.date(from: DateComponents(year: 2026, month: 12, day: 12, hour: 11, minute: 30))!
+        #expect(DayPart(date: date, calendar: calendar) == .noon)
     }
 
     @Test func onlyNightIsDark() {

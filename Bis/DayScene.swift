@@ -1,7 +1,7 @@
 import SwiftUI
 
 /// The part of the day, which picks the background scene behind Bis.
-enum DayPart: String, CaseIterable, Equatable {
+enum DayPart: CaseIterable, Equatable {
     /// 05:00 to 10:59: warm peach sunrise.
     case morning
     /// 11:00 to 17:59: sunny day.

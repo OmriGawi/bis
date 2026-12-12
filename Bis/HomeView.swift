@@ -16,7 +16,7 @@ struct HomeView: View {
 
     var body: some View {
         TimelineView(.everyMinute) { timeline in
-            screen(for: Self.dayPart(at: timeline.date))
+            screen(for: DayPart(date: timeline.date))
         }
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { tracker.refresh() }
@@ -30,7 +30,7 @@ struct HomeView: View {
         ZStack {
             DayScene(part: part)
 
-            GlassEffectContainer(spacing: 20) {
+            GlassEffectContainer(spacing: 8) {
                 VStack(spacing: 20) {
                     Spacer(minLength: 0)
                     character
@@ -45,17 +45,6 @@ struct HomeView: View {
         .foregroundStyle(part.isDark ? Color.white : Color.ink)
         .environment(\.colorScheme, part.isDark ? .dark : .light)
         .animation(.easeInOut(duration: 1.2), value: part)
-    }
-
-    /// The part of the day to draw. Debug builds accept `-BisDayPart morning|noon|night`
-    /// as a launch argument so each scene can be checked without changing the clock.
-    static func dayPart(at date: Date) -> DayPart {
-        #if DEBUG
-        if let forced = UserDefaults.standard.string(forKey: "BisDayPart").flatMap(DayPart.init(rawValue:)) {
-            return forced
-        }
-        #endif
-        return DayPart(date: date)
     }
 
     private var pose: Pose { isEating ? .eating : Pose(mood: tracker.mood) }
