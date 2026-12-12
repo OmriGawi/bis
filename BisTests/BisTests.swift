@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import Bis
 
 /// A clock the test can move by hand.
@@ -221,13 +222,6 @@ struct MealTrackerTests {
         #expect(makeTracker(clock: clock).streak == 2)
     }
 
-    @Test func todayFromBeforeHistoryStillCounts() {
-        // A device that only has the single-day count from before history existed.
-        defaults.set(3, forKey: "meals.count")
-        defaults.set("2026-12-12", forKey: "meals.day")
-        #expect(makeTracker(clock: TestClock(date(12, 20))).streak == 1)
-    }
-
     @Test func lastMealOfTheDayIsReported() {
         let tracker = makeTracker(clock: TestClock(date(12, 9)))
         #expect(tracker.logMeal() == false)
@@ -236,8 +230,8 @@ struct MealTrackerTests {
         #expect(tracker.logMeal() == false)
     }
 
-    @Test func cheerPoseUsesTheCheerArt() {
-        #expect(Pose.cheering.imageName == "oni-cheer")
+    @Test func cheerPoseArtIsInTheAppBundle() {
+        #expect(UIImage(named: Pose.cheering.imageName) != nil)
     }
 
     // MARK: My week

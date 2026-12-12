@@ -74,10 +74,6 @@ final class MealTracker {
         self.mealTimesToday = []
         self.history = defaults.dictionary(forKey: Key.history) as? [String: Int] ?? [:]
         self.today = calendar.startOfDay(for: now())
-        // Days logged before history existed only have the single-day count.
-        if let day = defaults.string(forKey: Key.day), history[day] == nil {
-            history[day] = defaults.integer(forKey: Key.count)
-        }
         refresh()
     }
 
