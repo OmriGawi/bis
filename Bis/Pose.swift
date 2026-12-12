@@ -1,0 +1,46 @@
+import Foundation
+
+/// What Bis shows on screen: a pose and what Bis says.
+enum Pose: Equatable {
+    case eating, hungry, happy, full
+    /// The day's last meal was just logged.
+    case cheering
+
+    init(mood: Mood) {
+        switch mood {
+        case .hungry: self = .hungry
+        case .happy: self = .happy
+        case .full: self = .full
+        }
+    }
+
+    var imageName: String {
+        switch self {
+        case .eating: "oni-eat"
+        case .hungry: "oni-hungry"
+        case .happy: "oni-cheer"
+        case .full: "oni-full"
+        case .cheering: "oni-goal"
+        }
+    }
+
+    var line: String {
+        switch self {
+        case .eating: "Yum! Thanks 💛"
+        case .hungry: "I'm a little hungry 🥺"
+        case .happy: "That hit the spot 😊"
+        case .full: "All my meals. I'm so full 😌"
+        case .cheering: "We did it! A full day 🎉"
+        }
+    }
+
+    var accessibilityLabel: String {
+        switch self {
+        case .eating: "Bis is eating"
+        case .hungry: "Bis is hungry"
+        case .happy: "Bis is happy"
+        case .full: "Bis is full"
+        case .cheering: "Bis is cheering"
+        }
+    }
+}
