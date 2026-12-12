@@ -177,8 +177,10 @@ extension UserDefaults {
     /// both `.entitlements` files if you sign with a team that can't use this one.
     nonisolated static let bisAppGroup = "group.com.omrigawi.bis"
 
-    /// Storage the app and its widgets share. Falls back to the app's own storage
-    /// when the App Group isn't available, so the app still works.
+    /// Storage the app and its widgets share. `bisAppGroup` must match both
+    /// `.entitlements` files: without the entitlement this still returns storage,
+    /// but only the current process can see it, so the widget always shows 0.
+    /// `.standard` is used only if the suite name itself is invalid.
     nonisolated static var bisShared: UserDefaults {
         UserDefaults(suiteName: bisAppGroup) ?? .standard
     }

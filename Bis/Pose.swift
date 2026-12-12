@@ -36,11 +36,11 @@ enum Pose: Equatable {
 
     var accessibilityLabel: String {
         switch self {
-        case .eating: "Bis is eating"
-        case .hungry: "Bis is hungry"
-        case .happy: "Bis is happy"
-        case .full: "Bis is full"
-        case .cheering: "Bis is cheering"
+        case .eating: String(localized: "Bis is eating")
+        case .hungry: String(localized: "Bis is hungry")
+        case .happy: String(localized: "Bis is happy")
+        case .full: String(localized: "Bis is full")
+        case .cheering: String(localized: "Bis is cheering")
         }
     }
 }

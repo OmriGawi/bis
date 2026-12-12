@@ -109,15 +109,16 @@ struct BisWidgetView: View {
         .containerBackground(.clear, for: .widget)
     }
 
-    /// Lock screen row: Bis, today's count and a word on how it's going.
+    /// Lock screen row: Bis, today's count and how Bis feels.
     private var rectangular: some View {
         HStack(spacing: 8) {
             bis
                 .widgetAccentable()
+                .accessibilityHidden(true)
             VStack(alignment: .leading, spacing: 0) {
                 count
                     .font(.headline)
-                Text(caption)
+                Text(entry.pose.accessibilityLabel)
                     .font(.caption)
                     .foregroundStyle(.secondary)
             }
@@ -125,14 +126,6 @@ struct BisWidgetView: View {
         }
         .accessibilityElement(children: .combine)
         .containerBackground(.clear, for: .widget)
-    }
-
-    private var caption: String {
-        switch Mood(meals: entry.mealsToday, goal: entry.goal) {
-        case .hungry: String(localized: "Bis is hungry")
-        case .happy: String(localized: "meals today")
-        case .full: String(localized: "Bis is full")
-        }
     }
 }
 
