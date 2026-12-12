@@ -51,7 +51,7 @@ final class MealTracker {
     init(
         goal: Int = MealTracker.defaultGoal,
         defaults: UserDefaults = .standard,
-        calendar: Calendar = .current,
+        calendar: Calendar = .autoupdatingCurrent,
         now: @escaping () -> Date = Date.init
     ) {
         self.goal = max(1, goal)

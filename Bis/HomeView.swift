@@ -181,5 +181,5 @@ extension Color {
 }
 
 #Preview("Hungry") {
-    HomeView(tracker: MealTracker(defaults: UserDefaults(suiteName: "preview-hungry")!))
+    HomeView(tracker: MealTracker(defaults: UserDefaults(suiteName: "preview-hungry-\(UUID().uuidString)")!))
 }
