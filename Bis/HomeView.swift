@@ -180,7 +180,7 @@ enum Pose: Equatable {
         case .hungry: "oni-hungry"
         case .happy: "oni-cheer"
         case .full: "oni-full"
-        case .cheering: "oni-cheer"
+        case .cheering: "oni-goal"
         }
     }
 

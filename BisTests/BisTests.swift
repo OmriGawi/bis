@@ -232,6 +232,7 @@ struct MealTrackerTests {
 
     @Test func cheerPoseArtIsInTheAppBundle() {
         #expect(UIImage(named: Pose.cheering.imageName) != nil)
+        #expect(Pose.cheering.imageName != Pose(mood: .happy).imageName)
     }
 
     // MARK: My week
