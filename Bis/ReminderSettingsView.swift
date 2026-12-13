@@ -1,7 +1,7 @@
 import SwiftUI
 import UIKit
 
-/// The settings sheet: reminders on or off, and when each meal's reminder rings.
+/// The settings sheet: reminders on or off, and for each meal whether and when its reminder rings.
 struct ReminderSettingsView: View {
     let scheduler: ReminderScheduler
     let loggedToday: [Date]
@@ -49,7 +49,12 @@ struct ReminderSettingsView: View {
                 if settings.isEnabled {
                     Section("Remind me at") {
                         ForEach(Meal.allCases) { meal in
-                            DatePicker(meal.name, selection: timeBinding(for: meal), displayedComponents: .hourAndMinute)
+                            HStack {
+                                Toggle(meal.name, isOn: onBinding(for: meal))
+                                    .labelsHidden()
+                                DatePicker(meal.name, selection: timeBinding(for: meal), displayedComponents: .hourAndMinute)
+                                    .disabled(!settings.mealsOn.contains(meal))
+                            }
                         }
                     }
                 }
@@ -77,6 +82,15 @@ struct ReminderSettingsView: View {
                 permission = await scheduler.permission()
                 await scheduler.reschedule(loggedToday: loggedToday)
             }
+        }
+    }
+
+    private func onBinding(for meal: Meal) -> Binding<Bool> {
+        Binding {
+            settings.mealsOn.contains(meal)
+        } set: { isOn in
+            settings.setOn(isOn, for: meal)
+            update()
         }
     }
 
