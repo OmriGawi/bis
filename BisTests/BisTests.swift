@@ -119,6 +119,20 @@ struct MealTrackerTests {
         #expect(makeTracker(clock: clock).mealsToday == 1)
     }
 
+    @Test func mealTimesAreKeptForTodayOnly() {
+        let clock = TestClock(date(12, 8, 30))
+        makeTracker(clock: clock).logMeal()
+        clock.now = date(12, 13)
+        let tracker = makeTracker(clock: clock)
+        tracker.logMeal()
+        #expect(tracker.mealTimesToday == [date(12, 8, 30), date(12, 13)])
+        #expect(makeTracker(clock: clock).mealTimesToday == [date(12, 8, 30), date(12, 13)])
+
+        clock.now = date(13, 0, 0)
+        tracker.refresh()
+        #expect(tracker.mealTimesToday.isEmpty)
+    }
+
     @Test func newLaunchOnANewDayStartsAtZero() {
         let clock = TestClock(date(12, 12))
         makeTracker(clock: clock).logMeal()

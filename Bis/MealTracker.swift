@@ -37,6 +37,9 @@ final class MealTracker {
     /// Meals logged today. Read after `refresh()` to see a midnight reset.
     private(set) var mealsToday: Int
 
+    /// When each of today's meals was logged, oldest first.
+    private(set) var mealTimesToday: [Date]
+
     var mood: Mood { Mood(meals: mealsToday, goal: goal) }
 
     @ObservationIgnored private let defaults: UserDefaults
@@ -46,6 +49,7 @@ final class MealTracker {
     private enum Key {
         static let count = "meals.count"
         static let day = "meals.day"
+        static let times = "meals.times"
     }
 
     init(
@@ -59,6 +63,7 @@ final class MealTracker {
         self.calendar = calendar
         self.now = now
         self.mealsToday = 0
+        self.mealTimesToday = []
         refresh()
     }
 
@@ -66,6 +71,7 @@ final class MealTracker {
     func logMeal() {
         refresh()
         mealsToday += 1
+        mealTimesToday.append(now())
         save()
     }
 
@@ -74,13 +80,17 @@ final class MealTracker {
         let today = dayKey(for: now())
         if defaults.string(forKey: Key.day) == today {
             mealsToday = defaults.integer(forKey: Key.count)
+            let stamps = defaults.array(forKey: Key.times) as? [Double] ?? []
+            mealTimesToday = stamps.map(Date.init(timeIntervalSince1970:))
         } else {
             mealsToday = 0
+            mealTimesToday = []
         }
     }
 
     private func save() {
         defaults.set(mealsToday, forKey: Key.count)
+        defaults.set(mealTimesToday.map(\.timeIntervalSince1970), forKey: Key.times)
         defaults.set(dayKey(for: now()), forKey: Key.day)
     }
 
