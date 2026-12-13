@@ -159,6 +159,14 @@ struct MealRemindersTests {
         #expect(plan(at: date(12, 7), days: 1, settings: settings).first?.date == date(12, 8, 5))
     }
 
+    @Test func mealsTurnedOffGetNoRemindersAndOwnNoPartOfTheDay() {
+        let settings = ReminderSettings(defaults: defaults)
+        settings.setOn(false, for: .lunch)
+        #expect(ReminderSettings(defaults: defaults).mealsOn == [.breakfast, .dinner])
+        #expect(plan(at: date(12, 7), days: 1, settings: settings).map(\.meal) == [.breakfast, .dinner])
+        #expect(ReminderPlanner.loggedMeals([date(12, 13, 30)], settings: settings, calendar: calendar) == [.breakfast])
+    }
+
     @Test func turnedOffPlansNothing() {
         let settings = ReminderSettings(defaults: defaults)
         settings.isEnabled = false

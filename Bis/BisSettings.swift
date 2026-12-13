@@ -1,34 +1,10 @@
 import Foundation
 import Observation
 
-/// A time of day for a meal reminder, such as 13:00.
-struct ReminderTime: Hashable, Comparable, Sendable {
-    /// Hour of the day, 0...23.
-    let hour: Int
-    /// Minute of the hour, 0...59.
-    let minute: Int
-
-    init(hour: Int, minute: Int = 0) {
-        self.hour = min(max(hour, 0), 23)
-        self.minute = min(max(minute, 0), 59)
-    }
-
-    /// Minutes since local midnight, as stored on the device.
-    var minutesSinceMidnight: Int { hour * 60 + minute }
-
-    init(minutesSinceMidnight minutes: Int) {
-        self.init(hour: minutes / 60, minute: minutes % 60)
-    }
-
-    static func < (lhs: ReminderTime, rhs: ReminderTime) -> Bool {
-        lhs.minutesSinceMidnight < rhs.minutesSinceMidnight
-    }
-}
-
 /// The choices made in onboarding, kept on the device.
 ///
-/// The home screen reads `mealsPerDay` as its daily goal. Reminders
-/// read `reminderTimes`: one time of day per meal, sorted earliest first.
+/// The home screen reads `mealsPerDay` as its daily goal. The reminder times
+/// picked in onboarding go straight into `ReminderSettings`.
 @Observable
 final class BisSettings {
     /// The meal counts you can pick.
@@ -42,37 +18,22 @@ final class BisSettings {
         didSet { defaults.set(hasFinishedOnboarding, forKey: Key.onboardingDone) }
     }
 
-    /// How many meals make a full day: 2, 3 or 4. Picking a new count resets
-    /// `reminderTimes` to that count's suggested times.
+    /// How many meals make a full day: 2, 3 or 4.
     var mealsPerDay: Int {
         get { storedMealsPerDay }
         set {
             storedMealsPerDay = Self.clamp(newValue)
             defaults.set(storedMealsPerDay, forKey: Key.mealsPerDay)
-            if reminderTimes.count != storedMealsPerDay {
-                reminderTimes = Self.suggestedReminderTimes(for: storedMealsPerDay)
-            }
-        }
-    }
-
-    /// When to remind you to eat: one time per meal, earliest first.
-    var reminderTimes: [ReminderTime] {
-        get { storedReminderTimes }
-        set {
-            storedReminderTimes = newValue.sorted()
-            defaults.set(storedReminderTimes.map(\.minutesSinceMidnight), forKey: Key.reminderTimes)
         }
     }
 
     private var storedMealsPerDay: Int
-    private var storedReminderTimes: [ReminderTime]
 
     @ObservationIgnored private let defaults: UserDefaults
 
     private enum Key {
         static let onboardingDone = "settings.onboardingDone"
         static let mealsPerDay = "settings.mealsPerDay"
-        static let reminderTimes = "settings.reminderTimes"
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -80,53 +41,44 @@ final class BisSettings {
         hasFinishedOnboarding = defaults.bool(forKey: Key.onboardingDone)
 
         let storedMeals = defaults.object(forKey: Key.mealsPerDay) as? Int
-        let meals = Self.clamp(storedMeals ?? Self.defaultMealsPerDay)
-        storedMealsPerDay = meals
-
-        let storedTimes = (defaults.array(forKey: Key.reminderTimes) as? [Int])?
-            .map(ReminderTime.init(minutesSinceMidnight:))
-            .sorted()
-        if let storedTimes, storedTimes.count == meals {
-            storedReminderTimes = storedTimes
-        } else {
-            storedReminderTimes = Self.suggestedReminderTimes(for: meals)
-        }
+        storedMealsPerDay = Self.clamp(storedMeals ?? Self.defaultMealsPerDay)
     }
 
-    /// Saves the onboarding choices and marks onboarding as done for good.
-    /// Times that do not match the meal count fall back to the suggested times.
-    func completeOnboarding(mealsPerDay meals: Int, reminderTimes times: [ReminderTime]) {
+    /// Skip: saves the meal count and marks onboarding as done for good.
+    /// The meal reminders stay as they are.
+    func completeOnboarding(mealsPerDay meals: Int) {
         mealsPerDay = meals
-        if times.count == mealsPerDay { reminderTimes = times }
         hasFinishedOnboarding = true
     }
 
-    /// Copies the picked times into the meal reminders, which ring for breakfast,
-    /// lunch and dinner: the earliest time becomes breakfast and the latest dinner.
-    /// Lunch takes the second time when 3 or 4 meals are picked; with 2 meals
-    /// lunch keeps its own time.
-    func applyReminderTimes(to reminders: ReminderSettings) {
-        guard let first = reminderTimes.first, let last = reminderTimes.last else { return }
-        reminders.setTime(MealTime(hour: first.hour, minute: first.minute), for: .breakfast)
-        if reminderTimes.count >= 3 {
-            let lunch = reminderTimes[1]
-            reminders.setTime(MealTime(hour: lunch.hour, minute: lunch.minute), for: .lunch)
+    /// Finish: saves the meal count, turns on a reminder for each of
+    /// `remindedMeals(for:)` and off for the rest, then marks onboarding as done.
+    /// The picked times go to those meals earliest first, so breakfast always
+    /// rings before lunch and lunch before dinner.
+    func completeOnboarding(mealsPerDay meals: Int, reminderTimes times: [Meal: MealTime], reminders: ReminderSettings) {
+        mealsPerDay = meals
+        let reminded = Self.remindedMeals(for: mealsPerDay)
+        let sorted = reminded
+            .map { times[$0] ?? reminders.time(for: $0) }
+            .sorted { $0.minutesSinceMidnight < $1.minutesSinceMidnight }
+        for meal in Meal.allCases {
+            reminders.setOn(reminded.contains(meal), for: meal)
         }
-        reminders.setTime(MealTime(hour: last.hour, minute: last.minute), for: .dinner)
+        for (meal, time) in zip(reminded, sorted) {
+            reminders.setTime(time, for: meal)
+        }
+        hasFinishedOnboarding = true
+    }
+
+    /// The meals Bis reminds you about: breakfast and dinner for 2 meals a day,
+    /// and the 3 main meals for 3 or 4.
+    static func remindedMeals(for meals: Int) -> [Meal] {
+        clamp(meals) == 2 ? [.breakfast, .dinner] : Meal.allCases
     }
 
     /// The home screen's meal tracker, aiming for `mealsPerDay` meals.
     func makeMealTracker() -> MealTracker {
         MealTracker(goal: mealsPerDay, defaults: defaults)
-    }
-
-    /// Suggested reminder times for a number of meals a day.
-    static func suggestedReminderTimes(for meals: Int) -> [ReminderTime] {
-        switch clamp(meals) {
-        case 2: [ReminderTime(hour: 10), ReminderTime(hour: 18, minute: 30)]
-        case 4: [ReminderTime(hour: 8), ReminderTime(hour: 12), ReminderTime(hour: 16), ReminderTime(hour: 19, minute: 30)]
-        default: [ReminderTime(hour: 8, minute: 30), ReminderTime(hour: 13), ReminderTime(hour: 19)]
-        }
     }
 
     private static func clamp(_ meals: Int) -> Int {

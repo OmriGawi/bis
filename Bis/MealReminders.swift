@@ -71,6 +71,9 @@ final class ReminderSettings {
 
     private(set) var times: [Meal: MealTime]
 
+    /// Meals whose reminder is turned off, such as lunch for someone who eats twice a day.
+    private(set) var mealsOff: Set<Meal>
+
     /// True once Bis asked about notifications, so the friendly prompt shows only once.
     var hasAskedPermission: Bool {
         didSet { defaults.set(hasAskedPermission, forKey: Key.asked) }
@@ -82,6 +85,7 @@ final class ReminderSettings {
         static let enabled = "reminders.enabled"
         static let asked = "reminders.askedPermission"
         static func time(_ meal: Meal) -> String { "reminders.\(meal.rawValue).minutes" }
+        static func on(_ meal: Meal) -> String { "reminders.\(meal.rawValue).on" }
     }
 
     init(defaults: UserDefaults = .standard) {
@@ -97,6 +101,7 @@ final class ReminderSettings {
             }
         }
         self.times = times
+        mealsOff = Set(Meal.allCases.filter { defaults.object(forKey: Key.on($0)) as? Bool == false })
     }
 
     func time(for meal: Meal) -> MealTime { times[meal] ?? meal.defaultTime }
@@ -104,6 +109,14 @@ final class ReminderSettings {
     func setTime(_ time: MealTime, for meal: Meal) {
         times[meal] = time
         defaults.set(time.minutesSinceMidnight, forKey: Key.time(meal))
+    }
+
+    /// The meals that get a reminder, in the order you eat them. All three unless some are off.
+    var mealsOn: [Meal] { Meal.allCases.filter { !mealsOff.contains($0) } }
+
+    func setOn(_ isOn: Bool, for meal: Meal) {
+        if isOn { mealsOff.remove(meal) } else { mealsOff.insert(meal) }
+        defaults.set(isOn, forKey: Key.on(meal))
     }
 }
 
@@ -128,8 +141,8 @@ enum ReminderPlanner {
 
     /// The reminders to queue from `now` on.
     ///
-    /// A reminder is skipped when its time has passed, or when it is today's
-    /// and that meal was already logged (see `loggedMeals`).
+    /// Only meals that are on get reminders. A reminder is skipped when its time
+    /// has passed, or when it is today's and that meal was already logged (see `loggedMeals`).
     static func plan(
         settings: ReminderSettings,
         loggedToday: [Date],
@@ -147,7 +160,7 @@ enum ReminderPlanner {
         var requests: [ReminderRequest] = []
         for offset in 0..<max(days, 0) {
             guard let day = calendar.date(byAdding: .day, value: offset, to: today) else { continue }
-            for meal in Meal.allCases {
+            for meal in settings.mealsOn {
                 if offset == 0 && done.contains(meal) { continue }
                 let time = settings.time(for: meal)
                 guard let date = calendar.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: day),
@@ -168,12 +181,14 @@ enum ReminderPlanner {
     /// part of the day closest to its reminder time, split halfway between
     /// neighbouring reminders (wrapping past midnight), so skipping breakfast
     /// and eating at 13:00 counts as lunch. A 00:30 snack falls in last night's
-    /// dinner slot, so it is ignored and never cancels breakfast.
+    /// dinner slot, so it is ignored and never cancels breakfast. Only meals that
+    /// are on own a part of the day.
     static func loggedMeals(_ times: [Date], settings: ReminderSettings, calendar: Calendar) -> Set<Meal> {
-        let slots = Meal.allCases.sorted {
+        let slots = settings.mealsOn.sorted {
             settings.time(for: $0).minutesSinceMidnight < settings.time(for: $1).minutesSinceMidnight
         }
         var meals = Set<Meal>()
+        guard !slots.isEmpty else { return meals }
         for time in times {
             let parts = calendar.dateComponents([.hour, .minute], from: time)
             let minute = (parts.hour ?? 0) * 60 + (parts.minute ?? 0)

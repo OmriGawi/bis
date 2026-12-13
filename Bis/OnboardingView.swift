@@ -2,8 +2,8 @@ import SwiftUI
 
 /// First launch: meet Bis, pick meals a day, pick reminder times, then allow notifications.
 ///
-/// Choices stay a draft until the end (or Skip), then go into `BisSettings` at once,
-/// and the reminder times also go into the meal reminders.
+/// Choices stay a draft until the end, then go into `BisSettings` and the meal
+/// reminders at once. Skip saves only the meal count and leaves the reminders alone.
 struct OnboardingView: View {
     let settings: BisSettings
     let reminders: ReminderScheduler
@@ -14,14 +14,14 @@ struct OnboardingView: View {
 
     @State private var step: Step = .hello
     @State private var meals: Int
-    @State private var times: [ReminderTime]
+    @State private var times: [Meal: MealTime]
     @State private var isFinishing = false
 
     init(settings: BisSettings, reminders: ReminderScheduler = ReminderScheduler()) {
         self.settings = settings
         self.reminders = reminders
         _meals = State(initialValue: settings.mealsPerDay)
-        _times = State(initialValue: settings.reminderTimes)
+        _times = State(initialValue: Dictionary(uniqueKeysWithValues: Meal.allCases.map { ($0, reminders.settings.time(for: $0)) }))
     }
 
     var body: some View {
@@ -85,7 +85,6 @@ struct OnboardingView: View {
         return Button {
             withAnimation(.spring(duration: 0.3)) {
                 meals = option
-                times = BisSettings.suggestedReminderTimes(for: option)
             }
         } label: {
             VStack(spacing: 4) {
@@ -112,12 +111,18 @@ struct OnboardingView: View {
             Text("When should I remind you?")
                 .font(.title.bold())
                 .multilineTextAlignment(.center)
+            if meals > Meal.allCases.count {
+                Text("I'll remind you for your 3 main meals.")
+                    .font(.callout)
+                    .multilineTextAlignment(.center)
+                    .foregroundStyle(.secondary)
+            }
             VStack(spacing: 0) {
-                ForEach(times.indices, id: \.self) { index in
-                    if index > 0 { Divider().padding(.leading, 18) }
+                ForEach(BisSettings.remindedMeals(for: meals)) { meal in
+                    if meal != .breakfast { Divider().padding(.leading, 18) }
                     DatePicker(
-                        String(localized: "Meal \(index + 1)"),
-                        selection: timeBinding(at: index),
+                        meal.name,
+                        selection: timeBinding(for: meal),
                         displayedComponents: .hourAndMinute
                     )
                     .font(.headline)
@@ -201,27 +206,24 @@ struct OnboardingView: View {
         Task {
             // Also tells the meal reminders not to ask a second time.
             await reminders.requestPermission()
-            withAnimation { save() }
+            withAnimation {
+                settings.completeOnboarding(mealsPerDay: meals, reminderTimes: times, reminders: reminders.settings)
+            }
         }
     }
 
-    /// Skip keeps what was picked so far and never asks again.
+    /// Skip keeps the meal count picked so far, leaves the reminders as they are, and never asks again.
     private func skip() {
-        withAnimation { save() }
+        withAnimation { settings.completeOnboarding(mealsPerDay: meals) }
     }
 
-    private func save() {
-        settings.completeOnboarding(mealsPerDay: meals, reminderTimes: times)
-        settings.applyReminderTimes(to: reminders.settings)
-    }
-
-    private func timeBinding(at index: Int) -> Binding<Date> {
+    private func timeBinding(for meal: Meal) -> Binding<Date> {
         Binding {
-            let time = times[index]
+            let time = times[meal] ?? meal.defaultTime
             return Calendar.current.date(bySettingHour: time.hour, minute: time.minute, second: 0, of: .now) ?? .now
         } set: { date in
             let parts = Calendar.current.dateComponents([.hour, .minute], from: date)
-            times[index] = ReminderTime(hour: parts.hour ?? 0, minute: parts.minute ?? 0)
+            times[meal] = MealTime(hour: parts.hour ?? 0, minute: parts.minute ?? 0)
         }
     }
 }

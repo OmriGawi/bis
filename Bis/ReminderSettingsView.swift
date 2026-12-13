@@ -48,7 +48,7 @@ struct ReminderSettingsView: View {
 
                 if settings.isEnabled {
                     Section("Remind me at") {
-                        ForEach(Meal.allCases) { meal in
+                        ForEach(settings.mealsOn) { meal in
                             DatePicker(meal.name, selection: timeBinding(for: meal), displayedComponents: .hourAndMinute)
                         }
                     }

@@ -14,53 +14,6 @@ struct BisSettingsTests {
         let settings = makeSettings()
         #expect(settings.hasFinishedOnboarding == false)
         #expect(settings.mealsPerDay == 3)
-        #expect(settings.reminderTimes == BisSettings.suggestedReminderTimes(for: 3))
-    }
-
-    @Test(arguments: [2, 3, 4])
-    func suggestedTimesHaveOnePerMeal(meals: Int) {
-        let times = BisSettings.suggestedReminderTimes(for: meals)
-        #expect(times.count == meals)
-        #expect(times == times.sorted())
-    }
-
-    // MARK: Finishing
-
-    @Test func finishingSavesTheChoicesForGood() {
-        let times = [ReminderTime(hour: 9, minute: 15), ReminderTime(hour: 20)]
-        makeSettings().completeOnboarding(mealsPerDay: 2, reminderTimes: times)
-
-        let relaunched = makeSettings()
-        #expect(relaunched.hasFinishedOnboarding)
-        #expect(relaunched.mealsPerDay == 2)
-        #expect(relaunched.reminderTimes == times)
-    }
-
-    @Test func homeScreenGoalFollowsMealsPerDay() {
-        let settings = makeSettings()
-        settings.completeOnboarding(mealsPerDay: 4, reminderTimes: BisSettings.suggestedReminderTimes(for: 4))
-        #expect(settings.makeMealTracker().goal == 4)
-    }
-
-    @Test func timesThatDoNotMatchTheMealCountFallBackToSuggestions() {
-        let settings = makeSettings()
-        settings.completeOnboarding(mealsPerDay: 4, reminderTimes: [ReminderTime(hour: 9)])
-        #expect(settings.reminderTimes == BisSettings.suggestedReminderTimes(for: 4))
-    }
-
-    // MARK: Rules
-
-    @Test func reminderTimesAreKeptEarliestFirst() {
-        let settings = makeSettings()
-        settings.reminderTimes = [ReminderTime(hour: 19), ReminderTime(hour: 8), ReminderTime(hour: 13)]
-        #expect(settings.reminderTimes.map(\.hour) == [8, 13, 19])
-        #expect(makeSettings().reminderTimes.map(\.hour) == [8, 13, 19])
-    }
-
-    @Test func newMealCountResetsTheTimes() {
-        let settings = makeSettings()
-        settings.mealsPerDay = 2
-        #expect(settings.reminderTimes == BisSettings.suggestedReminderTimes(for: 2))
     }
 
     @Test(arguments: [(0, 2), (1, 2), (5, 4), (99, 4)])
@@ -68,51 +21,99 @@ struct BisSettingsTests {
         let settings = makeSettings()
         settings.mealsPerDay = picked
         #expect(settings.mealsPerDay == saved)
-        #expect(settings.reminderTimes.count == saved)
     }
 
-    @Test func reminderTimeRoundTripsThroughMinutes() {
-        let time = ReminderTime(hour: 18, minute: 30)
-        #expect(time.minutesSinceMidnight == 1110)
-        #expect(ReminderTime(minutesSinceMidnight: 1110) == time)
+    // MARK: Finishing
+
+    @Test func finishingSavesTheChoicesForGood() {
+        let reminders = ReminderSettings(defaults: defaults)
+        makeSettings().completeOnboarding(mealsPerDay: 2, reminderTimes: [:], reminders: reminders)
+
+        let relaunched = makeSettings()
+        #expect(relaunched.hasFinishedOnboarding)
+        #expect(relaunched.mealsPerDay == 2)
+    }
+
+    @Test func homeScreenGoalFollowsMealsPerDay() {
+        let settings = makeSettings()
+        settings.completeOnboarding(mealsPerDay: 4, reminderTimes: [:], reminders: ReminderSettings(defaults: defaults))
+        #expect(settings.makeMealTracker().goal == 4)
     }
 
     // MARK: Meal reminders
 
-    @Test func threeMealTimesBecomeBreakfastLunchAndDinnerReminders() {
-        let reminders = ReminderSettings(defaults: defaults)
-        let settings = makeSettings()
-        settings.completeOnboarding(
+    @Test func threeMealsSetBreakfastLunchAndDinner() {
+        makeSettings().completeOnboarding(
             mealsPerDay: 3,
-            reminderTimes: [ReminderTime(hour: 7, minute: 45), ReminderTime(hour: 12, minute: 15), ReminderTime(hour: 20)]
+            reminderTimes: [.breakfast: MealTime(hour: 7, minute: 45), .lunch: MealTime(hour: 12, minute: 15), .dinner: MealTime(hour: 20, minute: 0)],
+            reminders: ReminderSettings(defaults: defaults)
         )
-        settings.applyReminderTimes(to: reminders)
 
         let saved = ReminderSettings(defaults: defaults)
+        #expect(saved.mealsOn == [.breakfast, .lunch, .dinner])
         #expect(saved.time(for: .breakfast) == MealTime(hour: 7, minute: 45))
         #expect(saved.time(for: .lunch) == MealTime(hour: 12, minute: 15))
         #expect(saved.time(for: .dinner) == MealTime(hour: 20, minute: 0))
     }
 
-    @Test func twoMealsKeepLunchAtItsOwnTime() {
-        let reminders = ReminderSettings(defaults: defaults)
-        let settings = makeSettings()
-        settings.completeOnboarding(mealsPerDay: 2, reminderTimes: [ReminderTime(hour: 10), ReminderTime(hour: 18, minute: 30)])
-        settings.applyReminderTimes(to: reminders)
+    @Test func twoMealsRemindForBreakfastAndDinnerOnly() {
+        makeSettings().completeOnboarding(
+            mealsPerDay: 2,
+            reminderTimes: [.breakfast: MealTime(hour: 7, minute: 0), .lunch: MealTime(hour: 13, minute: 30), .dinner: MealTime(hour: 12, minute: 0)],
+            reminders: ReminderSettings(defaults: defaults)
+        )
 
-        #expect(reminders.time(for: .breakfast) == MealTime(hour: 10, minute: 0))
-        #expect(reminders.time(for: .lunch) == Meal.lunch.defaultTime)
-        #expect(reminders.time(for: .dinner) == MealTime(hour: 18, minute: 30))
+        let saved = ReminderSettings(defaults: defaults)
+        #expect(saved.mealsOn == [.breakfast, .dinner])
+        #expect(saved.time(for: .breakfast) == MealTime(hour: 7, minute: 0))
+        #expect(saved.time(for: .dinner) == MealTime(hour: 12, minute: 0))
+
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Jerusalem")!
+        let morning = calendar.date(from: DateComponents(year: 2026, month: 12, day: 12, hour: 6))!
+        let planned = ReminderPlanner.plan(settings: saved, loggedToday: [], now: morning, calendar: calendar, days: 1)
+        #expect(planned.map(\.meal) == [.breakfast, .dinner])
     }
 
-    @Test func fourMealsUseTheFirstSecondAndLastTimes() {
+    @Test func fourMealsKeepTheThreeMainReminders() {
         let reminders = ReminderSettings(defaults: defaults)
-        let settings = makeSettings()
-        settings.completeOnboarding(mealsPerDay: 4, reminderTimes: BisSettings.suggestedReminderTimes(for: 4))
-        settings.applyReminderTimes(to: reminders)
+        reminders.setOn(false, for: .lunch)
+        makeSettings().completeOnboarding(
+            mealsPerDay: 4,
+            reminderTimes: [.breakfast: MealTime(hour: 8, minute: 0), .lunch: MealTime(hour: 12, minute: 0), .dinner: MealTime(hour: 19, minute: 0)],
+            reminders: reminders
+        )
 
-        #expect(reminders.time(for: .breakfast) == MealTime(hour: 8, minute: 0))
-        #expect(reminders.time(for: .lunch) == MealTime(hour: 12, minute: 0))
-        #expect(reminders.time(for: .dinner) == MealTime(hour: 19, minute: 30))
+        let saved = ReminderSettings(defaults: defaults)
+        #expect(saved.mealsOn == [.breakfast, .lunch, .dinner])
+        #expect(saved.time(for: .breakfast) == MealTime(hour: 8, minute: 0))
+        #expect(saved.time(for: .lunch) == MealTime(hour: 12, minute: 0))
+        #expect(saved.time(for: .dinner) == MealTime(hour: 19, minute: 0))
+    }
+
+    @Test func timesPickedOutOfOrderGoToMealsEarliestFirst() {
+        makeSettings().completeOnboarding(
+            mealsPerDay: 3,
+            reminderTimes: [.breakfast: MealTime(hour: 14, minute: 0), .lunch: MealTime(hour: 8, minute: 0), .dinner: MealTime(hour: 19, minute: 0)],
+            reminders: ReminderSettings(defaults: defaults)
+        )
+
+        let saved = ReminderSettings(defaults: defaults)
+        #expect(saved.time(for: .breakfast) == MealTime(hour: 8, minute: 0))
+        #expect(saved.time(for: .lunch) == MealTime(hour: 14, minute: 0))
+    }
+
+    @Test func skipLeavesTheRemindersAlone() {
+        let reminders = ReminderSettings(defaults: defaults)
+        reminders.setTime(MealTime(hour: 7, minute: 0), for: .breakfast)
+        let settings = makeSettings()
+        settings.completeOnboarding(mealsPerDay: 2)
+
+        let saved = ReminderSettings(defaults: defaults)
+        #expect(settings.hasFinishedOnboarding)
+        #expect(settings.mealsPerDay == 2)
+        #expect(saved.mealsOn == [.breakfast, .lunch, .dinner])
+        #expect(saved.time(for: .breakfast) == MealTime(hour: 7, minute: 0))
+        #expect(saved.time(for: .lunch) == Meal.lunch.defaultTime)
     }
 }
