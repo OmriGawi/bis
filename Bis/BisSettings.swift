@@ -101,6 +101,20 @@ final class BisSettings {
         hasFinishedOnboarding = true
     }
 
+    /// Copies the picked times into the meal reminders, which ring for breakfast,
+    /// lunch and dinner: the earliest time becomes breakfast and the latest dinner.
+    /// Lunch takes the second time when 3 or 4 meals are picked; with 2 meals
+    /// lunch keeps its own time.
+    func applyReminderTimes(to reminders: ReminderSettings) {
+        guard let first = reminderTimes.first, let last = reminderTimes.last else { return }
+        reminders.setTime(MealTime(hour: first.hour, minute: first.minute), for: .breakfast)
+        if reminderTimes.count >= 3 {
+            let lunch = reminderTimes[1]
+            reminders.setTime(MealTime(hour: lunch.hour, minute: lunch.minute), for: .lunch)
+        }
+        reminders.setTime(MealTime(hour: last.hour, minute: last.minute), for: .dinner)
+    }
+
     /// The home screen's meal tracker, aiming for `mealsPerDay` meals.
     func makeMealTracker() -> MealTracker {
         MealTracker(goal: mealsPerDay, defaults: defaults)

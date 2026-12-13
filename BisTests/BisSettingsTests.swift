@@ -76,4 +76,43 @@ struct BisSettingsTests {
         #expect(time.minutesSinceMidnight == 1110)
         #expect(ReminderTime(minutesSinceMidnight: 1110) == time)
     }
+
+    // MARK: Meal reminders
+
+    @Test func threeMealTimesBecomeBreakfastLunchAndDinnerReminders() {
+        let reminders = ReminderSettings(defaults: defaults)
+        let settings = makeSettings()
+        settings.completeOnboarding(
+            mealsPerDay: 3,
+            reminderTimes: [ReminderTime(hour: 7, minute: 45), ReminderTime(hour: 12, minute: 15), ReminderTime(hour: 20)]
+        )
+        settings.applyReminderTimes(to: reminders)
+
+        let saved = ReminderSettings(defaults: defaults)
+        #expect(saved.time(for: .breakfast) == MealTime(hour: 7, minute: 45))
+        #expect(saved.time(for: .lunch) == MealTime(hour: 12, minute: 15))
+        #expect(saved.time(for: .dinner) == MealTime(hour: 20, minute: 0))
+    }
+
+    @Test func twoMealsKeepLunchAtItsOwnTime() {
+        let reminders = ReminderSettings(defaults: defaults)
+        let settings = makeSettings()
+        settings.completeOnboarding(mealsPerDay: 2, reminderTimes: [ReminderTime(hour: 10), ReminderTime(hour: 18, minute: 30)])
+        settings.applyReminderTimes(to: reminders)
+
+        #expect(reminders.time(for: .breakfast) == MealTime(hour: 10, minute: 0))
+        #expect(reminders.time(for: .lunch) == Meal.lunch.defaultTime)
+        #expect(reminders.time(for: .dinner) == MealTime(hour: 18, minute: 30))
+    }
+
+    @Test func fourMealsUseTheFirstSecondAndLastTimes() {
+        let reminders = ReminderSettings(defaults: defaults)
+        let settings = makeSettings()
+        settings.completeOnboarding(mealsPerDay: 4, reminderTimes: BisSettings.suggestedReminderTimes(for: 4))
+        settings.applyReminderTimes(to: reminders)
+
+        #expect(reminders.time(for: .breakfast) == MealTime(hour: 8, minute: 0))
+        #expect(reminders.time(for: .lunch) == MealTime(hour: 12, minute: 0))
+        #expect(reminders.time(for: .dinner) == MealTime(hour: 19, minute: 30))
+    }
 }

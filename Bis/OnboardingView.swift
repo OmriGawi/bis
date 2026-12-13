@@ -1,11 +1,12 @@
 import SwiftUI
-import UserNotifications
 
 /// First launch: meet Bis, pick meals a day, pick reminder times, then allow notifications.
 ///
-/// Choices stay a draft until the end (or Skip), then go into `BisSettings` at once.
+/// Choices stay a draft until the end (or Skip), then go into `BisSettings` at once,
+/// and the reminder times also go into the meal reminders.
 struct OnboardingView: View {
     let settings: BisSettings
+    let reminders: ReminderScheduler
 
     enum Step: Int, CaseIterable {
         case hello, meals, times
@@ -16,15 +17,16 @@ struct OnboardingView: View {
     @State private var times: [ReminderTime]
     @State private var isFinishing = false
 
-    init(settings: BisSettings) {
+    init(settings: BisSettings, reminders: ReminderScheduler = ReminderScheduler()) {
         self.settings = settings
+        self.reminders = reminders
         _meals = State(initialValue: settings.mealsPerDay)
         _times = State(initialValue: settings.reminderTimes)
     }
 
     var body: some View {
         ZStack {
-            Color.page.ignoresSafeArea()
+            DayScene(part: .morning)
 
             VStack(spacing: 20) {
                 topBar
@@ -95,7 +97,7 @@ struct OnboardingView: View {
             .frame(maxWidth: .infinity, minHeight: 96)
             .foregroundStyle(isSelected ? .white : Color.ink)
             .background(
-                isSelected ? AnyShapeStyle(Color.bisOrange) : AnyShapeStyle(.regularMaterial),
+                isSelected ? AnyShapeStyle(Color.bisOrange) : AnyShapeStyle(.thinMaterial),
                 in: .rect(cornerRadius: 24)
             )
         }
@@ -124,7 +126,7 @@ struct OnboardingView: View {
                 }
             }
             .padding(.vertical, 6)
-            .background(.regularMaterial, in: .rect(cornerRadius: 24))
+            .glassEffect(.regular, in: .rect(cornerRadius: 24))
         }
     }
 
@@ -169,7 +171,7 @@ struct OnboardingView: View {
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 60)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.glassProminent)
         .buttonBorderShape(.capsule)
         .tint(Color.bisOrange)
         .disabled(isFinishing)
@@ -197,8 +199,8 @@ struct OnboardingView: View {
     private func finish() {
         isFinishing = true
         Task {
-            _ = try? await UNUserNotificationCenter.current()
-                .requestAuthorization(options: [.alert, .sound, .badge])
+            // Also tells the meal reminders not to ask a second time.
+            await reminders.requestPermission()
             withAnimation { save() }
         }
     }
@@ -210,6 +212,7 @@ struct OnboardingView: View {
 
     private func save() {
         settings.completeOnboarding(mealsPerDay: meals, reminderTimes: times)
+        settings.applyReminderTimes(to: reminders.settings)
     }
 
     private func timeBinding(at index: Int) -> Binding<Date> {
