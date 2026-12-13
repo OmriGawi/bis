@@ -15,26 +15,36 @@ struct HomeView: View {
     }
 
     var body: some View {
-        ZStack {
-            Color.page.ignoresSafeArea()
-
-            VStack(spacing: 20) {
-                Spacer(minLength: 0)
-                character
-                Spacer(minLength: 0)
-                mealsCard
-                eatButton
-            }
-            .padding(.horizontal, 16)
-            .padding(.bottom, 12)
+        TimelineView(.everyMinute) { timeline in
+            screen(for: DayPart(date: timeline.date))
         }
-        .foregroundStyle(Color.ink)
         .onChange(of: scenePhase) { _, phase in
             if phase == .active { tracker.refresh() }
         }
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             tracker.refresh()
         }
+    }
+
+    private func screen(for part: DayPart) -> some View {
+        ZStack {
+            DayScene(part: part)
+
+            GlassEffectContainer(spacing: 8) {
+                VStack(spacing: 20) {
+                    Spacer(minLength: 0)
+                    character
+                    Spacer(minLength: 0)
+                    mealsCard
+                    eatButton
+                }
+                .padding(.horizontal, 16)
+                .padding(.bottom, 12)
+            }
+        }
+        .foregroundStyle(part.isDark ? Color.white : Color.ink)
+        .environment(\.colorScheme, part.isDark ? .dark : .light)
+        .animation(.easeInOut(duration: 1.2), value: part)
     }
 
     private var pose: Pose { isEating ? .eating : Pose(mood: tracker.mood) }
@@ -46,7 +56,7 @@ struct HomeView: View {
                 .multilineTextAlignment(.center)
                 .padding(.horizontal, 16)
                 .padding(.vertical, 10)
-                .background(.regularMaterial, in: .rect(cornerRadius: 20))
+                .glassEffect(.regular, in: .rect(cornerRadius: 20))
                 .contentTransition(.opacity)
 
             Image(pose.imageName)
@@ -74,7 +84,7 @@ struct HomeView: View {
         }
         .padding(.horizontal, 18)
         .padding(.vertical, 16)
-        .background(.regularMaterial, in: .rect(cornerRadius: 30))
+        .glassEffect(.regular, in: .rect(cornerRadius: 30))
         .accessibilityElement(children: .combine)
     }
 
@@ -93,7 +103,7 @@ struct HomeView: View {
                 .foregroundStyle(.white)
                 .frame(maxWidth: .infinity, minHeight: 60)
         }
-        .buttonStyle(.borderedProminent)
+        .buttonStyle(.glassProminent)
         .buttonBorderShape(.capsule)
         .tint(Color.bisOrange)
     }
@@ -165,7 +175,7 @@ struct MealDots: View {
                         .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
                 } else {
                     Circle()
-                        .strokeBorder(Color.ink.opacity(0.3), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+                        .strokeBorder(.tertiary, style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
                 }
             }
             .frame(width: 34, height: 34)
@@ -175,7 +185,6 @@ struct MealDots: View {
 }
 
 extension Color {
-    static let page = Color(red: 0.984, green: 0.914, blue: 0.843)
     static let ink = Color(red: 0.114, green: 0.106, blue: 0.125)
     static let bisOrange = Color(red: 1.0, green: 0.42, blue: 0.27)
 }

@@ -126,3 +126,27 @@ struct MealTrackerTests {
         #expect(makeTracker(clock: clock).mealsToday == 0)
     }
 }
+
+@MainActor
+struct DayPartTests {
+    @Test(arguments: [
+        (0, DayPart.night), (4, .night), (5, .morning), (8, .morning), (10, .morning),
+        (11, .noon), (13, .noon), (17, .noon), (18, .night), (22, .night), (23, .night),
+    ])
+    func partForHour(hour: Int, part: DayPart) {
+        #expect(DayPart(hour: hour) == part)
+    }
+
+    @Test func partUsesTheLocalClock() {
+        var calendar = Calendar(identifier: .gregorian)
+        calendar.timeZone = TimeZone(identifier: "Asia/Jerusalem")!
+        let date = calendar.date(from: DateComponents(year: 2026, month: 12, day: 12, hour: 11, minute: 30))!
+        #expect(DayPart(date: date, calendar: calendar) == .noon)
+    }
+
+    @Test func onlyNightIsDark() {
+        #expect(DayPart.night.isDark)
+        #expect(!DayPart.morning.isDark)
+        #expect(!DayPart.noon.isDark)
+    }
+}
