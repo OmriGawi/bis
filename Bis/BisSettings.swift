@@ -51,12 +51,13 @@ final class BisSettings {
         hasFinishedOnboarding = true
     }
 
-    /// Finish: saves the meal count, turns on a reminder for each of
-    /// `remindedMeals(for:)` and off for the rest, then marks onboarding as done.
+    /// Finish: saves the meal count, turns meal reminders on, with a reminder for
+    /// each of `remindedMeals(for:)` and none for the rest, then marks onboarding as done.
     /// The picked times go to those meals earliest first, so breakfast always
     /// rings before lunch and lunch before dinner.
     func completeOnboarding(mealsPerDay meals: Int, reminderTimes times: [Meal: MealTime], reminders: ReminderSettings) {
         mealsPerDay = meals
+        reminders.isEnabled = true
         let reminded = Self.remindedMeals(for: mealsPerDay)
         let sorted = reminded
             .map { times[$0] ?? reminders.time(for: $0) }

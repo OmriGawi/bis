@@ -103,15 +103,24 @@ struct BisSettingsTests {
         #expect(saved.time(for: .lunch) == MealTime(hour: 14, minute: 0))
     }
 
+    @Test func remindMeTurnsRemindersBackOn() {
+        let reminders = ReminderSettings(defaults: defaults)
+        reminders.isEnabled = false
+        makeSettings().completeOnboarding(mealsPerDay: 3, reminderTimes: [:], reminders: reminders)
+        #expect(ReminderSettings(defaults: defaults).isEnabled)
+    }
+
     @Test func skipLeavesTheRemindersAlone() {
         let reminders = ReminderSettings(defaults: defaults)
         reminders.setTime(MealTime(hour: 7, minute: 0), for: .breakfast)
+        reminders.isEnabled = false
         let settings = makeSettings()
         settings.completeOnboarding(mealsPerDay: 2)
 
         let saved = ReminderSettings(defaults: defaults)
         #expect(settings.hasFinishedOnboarding)
         #expect(settings.mealsPerDay == 2)
+        #expect(saved.isEnabled == false)
         #expect(saved.mealsOn == [.breakfast, .lunch, .dinner])
         #expect(saved.time(for: .breakfast) == MealTime(hour: 7, minute: 0))
         #expect(saved.time(for: .lunch) == Meal.lunch.defaultTime)
