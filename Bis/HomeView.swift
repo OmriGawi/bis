@@ -1,15 +1,20 @@
 import SwiftUI
 
-/// The home screen: Bis in the middle, today's meals and one button.
+/// The home screen: the streak chip, Bis in the middle, today's meals and one button.
 struct HomeView: View {
     @State private var tracker: MealTracker
     @State private var reminders: ReminderScheduler
-    @State private var isEating = false
-    @State private var eatingTask: Task<Void, Never>?
+    @State private var reaction: Pose?
+    @State private var reactionTask: Task<Void, Never>?
+    @State private var celebrations = 0
+    @State private var showsWeek = false
     @Environment(\.scenePhase) private var scenePhase
 
     /// How long Bis shows the eating pose after a tap.
     static let eatingDuration: Duration = .seconds(1.2)
+
+    /// How long Bis cheers after the day's last meal.
+    static let cheerDuration: Duration = .seconds(2.4)
 
     init(tracker: MealTracker = MealTracker(), reminders: ReminderScheduler = ReminderScheduler()) {
         _tracker = State(initialValue: tracker)
@@ -27,6 +32,12 @@ struct HomeView: View {
         .onReceive(NotificationCenter.default.publisher(for: .NSCalendarDayChanged)) { _ in
             tracker.refresh()
         }
+        .sheet(isPresented: $showsWeek) {
+            WeekView(days: tracker.week, streak: tracker.streak)
+                .presentationDetents([.height(300)])
+                .presentationDragIndicator(.visible)
+        }
+        .sensoryFeedback(.success, trigger: celebrations)
     }
 
     private func screen(for part: DayPart) -> some View {
@@ -35,6 +46,7 @@ struct HomeView: View {
 
             GlassEffectContainer(spacing: 8) {
                 VStack(spacing: 20) {
+                    streakChip
                     Spacer(minLength: 0)
                     character
                     Spacer(minLength: 0)
@@ -50,7 +62,20 @@ struct HomeView: View {
         .animation(.easeInOut(duration: 1.2), value: part)
     }
 
-    private var pose: Pose { isEating ? .eating : Pose(mood: tracker.mood) }
+    private var pose: Pose { reaction ?? Pose(mood: tracker.mood) }
+
+    private var streakChip: some View {
+        Button { showsWeek = true } label: {
+            StreakLabel(days: tracker.streak)
+                .font(.subheadline.bold())
+                .padding(.horizontal, 14)
+                .padding(.vertical, 8)
+                .glassEffect(.regular.interactive(), in: .capsule)
+        }
+        .buttonStyle(.plain)
+        .accessibilityHint(Text("Shows my week"))
+        .padding(.top, 8)
+    }
 
     private var character: some View {
         VStack(spacing: 8) {
@@ -67,6 +92,12 @@ struct HomeView: View {
                 .scaledToFit()
                 .frame(maxWidth: 300, maxHeight: 300)
                 .shadow(color: .black.opacity(0.15), radius: 14, y: 12)
+                .keyframeAnimator(initialValue: 1.0, trigger: celebrations) { view, scale in
+                    view.scaleEffect(scale)
+                } keyframes: { _ in
+                    SpringKeyframe(1.12, duration: 0.25)
+                    SpringKeyframe(1.0, duration: 0.5)
+                }
                 .accessibilityLabel(pose.accessibilityLabel)
         }
         .animation(.spring(duration: 0.35), value: pose)
@@ -112,13 +143,19 @@ struct HomeView: View {
     }
 
     private func eat() {
-        withAnimation { tracker.logMeal() }
-        isEating = true
-        eatingTask?.cancel()
-        eatingTask = Task {
-            try? await Task.sleep(for: Self.eatingDuration)
+        let completesDay = withAnimation { tracker.logMeal() }
+        if completesDay { celebrations += 1 }
+        show(completesDay ? .cheering : .eating, for: completesDay ? Self.cheerDuration : Self.eatingDuration)
+    }
+
+    /// Shows a short pose, then goes back to Bis's mood.
+    private func show(_ pose: Pose, for duration: Duration) {
+        reaction = pose
+        reactionTask?.cancel()
+        reactionTask = Task {
+            try? await Task.sleep(for: duration)
             guard !Task.isCancelled else { return }
-            isEating = false
+            reaction = nil
         }
     }
 }
@@ -126,6 +163,8 @@ struct HomeView: View {
 /// What Bis shows on screen: a pose and what Bis says.
 enum Pose: Equatable {
     case eating, hungry, happy, full
+    /// The day's last meal was just logged.
+    case cheering
 
     init(mood: Mood) {
         switch mood {
@@ -141,6 +180,7 @@ enum Pose: Equatable {
         case .hungry: "oni-hungry"
         case .happy: "oni-cheer"
         case .full: "oni-full"
+        case .cheering: "oni-goal"
         }
     }
 
@@ -150,6 +190,7 @@ enum Pose: Equatable {
         case .hungry: "I'm a little hungry 🥺"
         case .happy: "That hit the spot 😊"
         case .full: "All my meals. I'm so full 😌"
+        case .cheering: "We did it! A full day 🎉"
         }
     }
 
@@ -159,6 +200,7 @@ enum Pose: Equatable {
         case .hungry: "Bis is hungry"
         case .happy: "Bis is happy"
         case .full: "Bis is full"
+        case .cheering: "Bis is cheering"
         }
     }
 }
@@ -184,6 +226,78 @@ struct MealDots: View {
             .frame(width: 34, height: 34)
         }
         .accessibilityHidden(true)
+    }
+}
+
+/// "🔥 6 days", with the right plural.
+struct StreakLabel: View {
+    let days: Int
+
+    var body: some View {
+        Text("🔥 ^[\(days) day](inflect: true)")
+            .contentTransition(.numericText(value: Double(days)))
+            .animation(.spring, value: days)
+            .accessibilityLabel(Text("Streak: ^[\(days) day](inflect: true)"))
+    }
+}
+
+/// "My week": the last seven days, a filled dot for each full day.
+struct WeekView: View {
+    let days: [WeekDay]
+    let streak: Int
+
+    var body: some View {
+        VStack(spacing: 24) {
+            VStack(spacing: 4) {
+                Text("My week")
+                    .font(.title2.bold())
+                StreakLabel(days: streak)
+                    .font(.headline)
+                    .foregroundStyle(.secondary)
+            }
+
+            HStack(spacing: 0) {
+                ForEach(days) { day in
+                    VStack(spacing: 10) {
+                        Text(day.date, format: .dateTime.weekday(.narrow))
+                            .font(.footnote.weight(day.isToday ? .bold : .medium))
+                            .foregroundStyle(day.isToday ? .primary : .secondary)
+                        DayDot(isComplete: day.isComplete)
+                    }
+                    .frame(maxWidth: .infinity)
+                    .accessibilityElement(children: .ignore)
+                    .accessibilityLabel(Text(day.date, format: .dateTime.weekday(.wide)))
+                    .accessibilityValue(day.isComplete ? Text("All meals") : Text("Not all meals"))
+                }
+            }
+
+            Text("A dot fills when every meal of the day is logged.")
+                .font(.footnote)
+                .foregroundStyle(.secondary)
+                .multilineTextAlignment(.center)
+        }
+        .padding(.horizontal, 16)
+        .padding(.top, 28)
+        .frame(maxWidth: .infinity, maxHeight: .infinity, alignment: .top)
+    }
+}
+
+/// One day's dot: an onigiri when the day was full, a dashed ring when not.
+struct DayDot: View {
+    let isComplete: Bool
+
+    var body: some View {
+        Group {
+            if isComplete {
+                Circle()
+                    .fill(Color.bisOrange)
+                    .overlay { Text("🍙").font(.system(size: 18)) }
+            } else {
+                Circle()
+                    .strokeBorder(Color.primary.opacity(0.3), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))
+            }
+        }
+        .frame(width: 38, height: 38)
     }
 }
 

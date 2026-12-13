@@ -1,5 +1,6 @@
 import Foundation
 import Testing
+import UIKit
 @testable import Bis
 
 /// A clock the test can move by hand.
@@ -138,6 +139,120 @@ struct MealTrackerTests {
         makeTracker(clock: clock).logMeal()
         clock.now = date(14, 9)
         #expect(makeTracker(clock: clock).mealsToday == 0)
+    }
+
+    // MARK: Streak
+
+    /// Logs `meals` meals on the given day of December.
+    func log(_ meals: Int, onDay day: Int, clock: TestClock, tracker: MealTracker) {
+        clock.now = date(day, 9)
+        for _ in 0..<meals { tracker.logMeal() }
+    }
+
+    @Test func streakStartsAtZero() {
+        #expect(makeTracker(clock: TestClock(date(12, 8))).streak == 0)
+    }
+
+    @Test func fullDaysInARowMakeAStreak() {
+        let clock = TestClock(date(10, 9))
+        let tracker = makeTracker(clock: clock)
+        log(3, onDay: 10, clock: clock, tracker: tracker)
+        log(3, onDay: 11, clock: clock, tracker: tracker)
+        log(3, onDay: 12, clock: clock, tracker: tracker)
+        #expect(tracker.streak == 3)
+    }
+
+    @Test func aDayWithSomeMealsDoesNotCount() {
+        let clock = TestClock(date(12, 9))
+        let tracker = makeTracker(clock: clock)
+        log(2, onDay: 12, clock: clock, tracker: tracker)
+        #expect(tracker.streak == 0)
+    }
+
+    @Test func unfinishedTodayKeepsYesterdaysStreak() {
+        let clock = TestClock(date(10, 9))
+        let tracker = makeTracker(clock: clock)
+        log(3, onDay: 10, clock: clock, tracker: tracker)
+        log(3, onDay: 11, clock: clock, tracker: tracker)
+        log(1, onDay: 12, clock: clock, tracker: tracker)
+        #expect(tracker.streak == 2)
+        tracker.logMeal()
+        tracker.logMeal()
+        #expect(tracker.streak == 3)
+    }
+
+    @Test func aMissedDayBreaksTheStreak() {
+        let clock = TestClock(date(8, 9))
+        let tracker = makeTracker(clock: clock)
+        log(3, onDay: 8, clock: clock, tracker: tracker)
+        log(3, onDay: 9, clock: clock, tracker: tracker)
+        // Day 10 is skipped.
+        log(3, onDay: 11, clock: clock, tracker: tracker)
+        log(3, onDay: 12, clock: clock, tracker: tracker)
+        #expect(tracker.streak == 2)
+    }
+
+    @Test func aMissedYesterdayResetsTheStreakToday() {
+        let clock = TestClock(date(10, 9))
+        let tracker = makeTracker(clock: clock)
+        log(3, onDay: 10, clock: clock, tracker: tracker)
+        log(3, onDay: 11, clock: clock, tracker: tracker)
+        clock.now = date(13, 9)
+        tracker.refresh()
+        #expect(tracker.streak == 0)
+    }
+
+    @Test func streakMovesOnAtMidnight() {
+        let clock = TestClock(date(11, 9))
+        let tracker = makeTracker(clock: clock)
+        log(3, onDay: 11, clock: clock, tracker: tracker)
+        #expect(tracker.streak == 1)
+        clock.now = date(12, 0, 0)
+        tracker.refresh()
+        #expect(tracker.streak == 1)
+        clock.now = date(13, 0, 0)
+        tracker.refresh()
+        #expect(tracker.streak == 0)
+    }
+
+    @Test func streakStaysOnTheDevice() {
+        let clock = TestClock(date(11, 9))
+        log(3, onDay: 11, clock: clock, tracker: makeTracker(clock: clock))
+        log(3, onDay: 12, clock: clock, tracker: makeTracker(clock: clock))
+        #expect(makeTracker(clock: clock).streak == 2)
+    }
+
+    @Test func lastMealOfTheDayIsReported() {
+        let tracker = makeTracker(clock: TestClock(date(12, 9)))
+        #expect(tracker.logMeal() == false)
+        #expect(tracker.logMeal() == false)
+        #expect(tracker.logMeal() == true)
+        #expect(tracker.logMeal() == false)
+    }
+
+    @Test func cheerPoseArtIsInTheAppBundle() {
+        #expect(UIImage(named: Pose.cheering.imageName) != nil)
+        #expect(Pose.cheering.imageName != Pose(mood: .happy).imageName)
+    }
+
+    // MARK: My week
+
+    @Test func weekShowsTheLastSevenDaysEndingToday() {
+        let clock = TestClock(date(12, 9))
+        let week = makeTracker(clock: clock).week
+        #expect(week.count == 7)
+        #expect(week.first?.date == calendar.startOfDay(for: date(6, 0)))
+        #expect(week.last?.date == calendar.startOfDay(for: date(12, 0)))
+        #expect(week.map(\.isToday) == [false, false, false, false, false, false, true])
+    }
+
+    @Test func weekFillsFullDaysOnly() {
+        let clock = TestClock(date(9, 9))
+        let tracker = makeTracker(clock: clock)
+        log(3, onDay: 9, clock: clock, tracker: tracker)
+        log(2, onDay: 10, clock: clock, tracker: tracker)
+        log(4, onDay: 12, clock: clock, tracker: tracker)
+        #expect(tracker.week.map(\.isComplete) == [false, false, false, true, false, false, true])
     }
 }
 
