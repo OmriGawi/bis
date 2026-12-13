@@ -1,6 +1,6 @@
 import SwiftUI
 
-/// The home screen: Bis in the middle, today's meals and one button.
+/// The home screen: the streak chip, Bis in the middle, today's meals and one button.
 struct HomeView: View {
     @State private var tracker: MealTracker
     @State private var reminders: ReminderScheduler
