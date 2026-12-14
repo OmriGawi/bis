@@ -148,16 +148,19 @@ enum CodeKeys {
     }
 
     static func load() throws -> Set<String> {
-        // The Bis scheme's test action sets this to the build's intermediates folder, `$(OBJROOT)`.
+        // The Bis scheme's test action sets this to this build's intermediates folder,
+        // `$(OBJROOT)/$(PROJECT_NAME).build/$(CONFIGURATION)$(EFFECTIVE_PLATFORM_NAME)`.
         let path = try #require(ProcessInfo.processInfo.environment["BIS_BUILD_INTERMEDIATES"],
                                 "Run the tests with the Bis scheme, which sets BIS_BUILD_INTERMEDIATES")
-        let intermediates = URL(filePath: path)
-        let files = FileManager.default.enumerator(at: intermediates, includingPropertiesForKeys: nil)?
-            .compactMap { $0 as? URL }
-            .filter { $0.pathExtension == "stringsdata" && !$0.path().contains("/BisTests.build/") } ?? []
-        let targets = Set(files.flatMap { $0.pathComponents.filter { $0.hasSuffix(".build") } })
-        try #require(targets.contains("Bis.build") && targets.contains("BisWidgetExtension.build"),
-                     "No extracted strings found under \(intermediates.path())")
+        var files: [URL] = []
+        for target in ["Bis", "BisWidgetExtension"] {
+            let folder = URL(filePath: path).appending(path: "\(target).build")
+            let found = FileManager.default.enumerator(at: folder, includingPropertiesForKeys: nil)?
+                .compactMap { $0 as? URL }
+                .filter { $0.pathExtension == "stringsdata" } ?? []
+            try #require(!found.isEmpty, "No extracted strings found under \(folder.path())")
+            files += found
+        }
         var keys = Set<String>()
         for file in files {
             let data = try JSONDecoder().decode(StringsData.self, from: Data(contentsOf: file))

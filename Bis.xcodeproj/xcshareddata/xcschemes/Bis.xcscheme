@@ -39,7 +39,7 @@
       <EnvironmentVariables>
          <EnvironmentVariable
             key = "BIS_BUILD_INTERMEDIATES"
-            value = "$(OBJROOT)"
+            value = "$(OBJROOT)/$(PROJECT_NAME).build/$(CONFIGURATION)$(EFFECTIVE_PLATFORM_NAME)"
             isEnabled = "YES">
          </EnvironmentVariable>
       </EnvironmentVariables>
