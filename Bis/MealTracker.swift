@@ -1,5 +1,6 @@
 import Foundation
 import Observation
+import WidgetKit
 
 /// How Bis feels, based on how many meals you logged today.
 enum Mood: Equatable {
@@ -27,6 +28,9 @@ enum Mood: Equatable {
 /// The count belongs to one local calendar day: once the clock passes local
 /// midnight the next read starts again from zero. The clock, calendar and
 /// storage are injected so tests can move time forward.
+///
+/// By default the meals live in the App Group's shared storage, so the
+/// widgets read the same count the app writes.
 @Observable
 final class MealTracker {
     /// Default number of meals in a day.
@@ -62,7 +66,7 @@ final class MealTracker {
 
     init(
         goal: Int = MealTracker.defaultGoal,
-        defaults: UserDefaults = .standard,
+        defaults: UserDefaults = .bisShared,
         calendar: Calendar = .autoupdatingCurrent,
         now: @escaping () -> Date = Date.init
     ) {
@@ -86,6 +90,7 @@ final class MealTracker {
         mealsToday += 1
         mealTimesToday.append(now())
         save()
+        WidgetCenter.shared.reloadAllTimelines()
         return mealsToday == goal
     }
 
@@ -163,4 +168,20 @@ struct WeekDay: Equatable, Identifiable {
     let isToday: Bool
 
     var id: Date { date }
+}
+
+extension UserDefaults {
+    /// The App Group shared by the app and its widgets.
+    ///
+    /// Each Apple developer team needs its own App Group id: change it here and in
+    /// both `.entitlements` files if you sign with a team that can't use this one.
+    nonisolated static let bisAppGroup = "group.com.omrigawi.bis"
+
+    /// Storage the app and its widgets share. `bisAppGroup` must match both
+    /// `.entitlements` files: without the entitlement this still returns storage,
+    /// but only the current process can see it, so the widget always shows 0.
+    /// `.standard` is used only if the suite name itself is invalid.
+    nonisolated static var bisShared: UserDefaults {
+        UserDefaults(suiteName: bisAppGroup) ?? .standard
+    }
 }

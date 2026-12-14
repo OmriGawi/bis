@@ -13,11 +13,27 @@ Tap "I ate something" and Bis eats with you; skip a meal and Bis gets hungry.
 | `Bis.xcodeproj` | The Xcode project, checked in. Open this. |
 | `Bis/` | App source (target `Bis`, bundle id `com.omrigawi.bis`, iOS 26 minimum) |
 | `BisTests/` | Unit tests (target `BisTests`, Swift Testing) |
+| `BisWidget/` | Home and lock screen widgets (target `BisWidgetExtension`, bundle id `com.omrigawi.bis.widget`) |
 | `.github/workflows/ci.yml` | CI: builds and runs the unit tests on every PR and every push to `main` |
 
 The project is a plain checked-in `.xcodeproj` (no XcodeGen, no third-party packages).
-`Bis/` and `BisTests/` are *synchronized folders*: any file you add to those folders,
+`Bis/`, `BisTests/` and `BisWidget/` are *synchronized folders*: any file you add to those folders,
 in Xcode or in Finder, joins its target automatically, so you rarely need to edit the project file.
+The widget also builds a few files from `Bis/` (`MealTracker.swift`, `BisSettings.swift`,
+`MealReminders.swift`, `Pose.swift` and `Assets.xcassets`);
+to share another file, tick `BisWidgetExtension` under *Target Membership* in Xcode's File inspector.
+
+## Widgets
+
+Bis has a small home screen widget (Bis's pose and "1 of 3") and two lock screen widgets
+(a circular ring and a rectangular row). Bis's pose follows the mood, like in the app.
+
+The app and the widget share today's meals and the chosen meals per day through the App Group `group.com.omrigawi.bis`
+(see `Bis/Bis.entitlements` and `BisWidget/BisWidget.entitlements`). After each meal the app asks
+the widgets to reload, and at local midnight the widgets start the new day at zero.
+
+To add one: long-press the home screen (or the lock screen → *Customize*), tap **Edit → Add Widget**
+(or the widget area on the lock screen), and pick **Bis**.
 
 ## Requirements
 
@@ -66,7 +82,8 @@ No paid Apple Developer account is needed; a free Apple ID works (apps signed th
 1. Xcode → Settings → Accounts → **+** → sign in with your Apple ID.
 2. Select the `Bis` target → **Signing & Capabilities** → keep *Automatically manage signing* on and
    choose your **(Personal Team)** under *Team*. If Xcode says the bundle id is taken, change
-   `com.omrigawi.bis` to something unique for your local build (don't commit that change).
+   `com.omrigawi.bis` to something unique for your local build (don't commit that change);
+   the widget's bundle id must start with the app's, so change `com.omrigawi.bis.widget` to match.
 3. Connect the iPhone with a cable (or pair it over Wi-Fi), unlock it, and trust the Mac.
 4. On the iPhone, turn on **Settings → Privacy & Security → Developer Mode** and restart when asked.
 5. Pick the iPhone as the destination in Xcode and press ⌘R.
@@ -74,6 +91,12 @@ No paid Apple Developer account is needed; a free Apple ID works (apps signed th
    tap your Apple ID under *Developer App*, and trust it. Then launch Bis again.
 
 The signing team is left empty in the project on purpose, so each developer picks their own in Xcode.
+
+To run the widgets on a device, pick your **(Personal Team)** for the `BisWidgetExtension` target too.
+App Group ids are unique per developer team: if Xcode says `group.com.omrigawi.bis` is unavailable,
+change it to something unique for your local build in both `.entitlements` files and in
+`UserDefaults.bisAppGroup` (in `Bis/MealTracker.swift`), and don't commit that change.
+On the simulator nothing needs to be picked.
 
 ## CI
 

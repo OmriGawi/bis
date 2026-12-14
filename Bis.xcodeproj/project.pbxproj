@@ -6,6 +6,10 @@
 	objectVersion = 77;
 	objects = {
 
+/* Begin PBXBuildFile section */
+		B15000000000000000000062 /* BisWidgetExtension.appex in Embed Foundation Extensions */ = {isa = PBXBuildFile; fileRef = B15000000000000000000061 /* BisWidgetExtension.appex */; settings = {ATTRIBUTES = (RemoveHeadersOnCopy, ); }; };
+/* End PBXBuildFile section */
+
 /* Begin PBXContainerItemProxy section */
 		B15000000000000000000020 /* PBXContainerItemProxy */ = {
 			isa = PBXContainerItemProxy;
@@ -14,22 +18,76 @@
 			remoteGlobalIDString = B15000000000000000000010;
 			remoteInfo = Bis;
 		};
+		B15000000000000000000022 /* PBXContainerItemProxy */ = {
+			isa = PBXContainerItemProxy;
+			containerPortal = B15000000000000000000001 /* Project object */;
+			proxyType = 1;
+			remoteGlobalIDString = B15000000000000000000060;
+			remoteInfo = BisWidgetExtension;
+		};
 /* End PBXContainerItemProxy section */
+
+/* Begin PBXCopyFilesBuildPhase section */
+		B15000000000000000000063 /* Embed Foundation Extensions */ = {
+			isa = PBXCopyFilesBuildPhase;
+			buildActionMask = 2147483647;
+			dstPath = "";
+			dstSubfolderSpec = 13;
+			files = (
+				B15000000000000000000062 /* BisWidgetExtension.appex in Embed Foundation Extensions */,
+			);
+			name = "Embed Foundation Extensions";
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+/* End PBXCopyFilesBuildPhase section */
 
 /* Begin PBXFileReference section */
 		B15000000000000000000004 /* Bis.app */ = {isa = PBXFileReference; explicitFileType = wrapper.application; includeInIndex = 0; path = Bis.app; sourceTree = BUILT_PRODUCTS_DIR; };
 		B15000000000000000000005 /* BisTests.xctest */ = {isa = PBXFileReference; explicitFileType = wrapper.cfbundle; includeInIndex = 0; path = BisTests.xctest; sourceTree = BUILT_PRODUCTS_DIR; };
+		B15000000000000000000061 /* BisWidgetExtension.appex */ = {isa = PBXFileReference; explicitFileType = "wrapper.app-extension"; includeInIndex = 0; path = BisWidgetExtension.appex; sourceTree = BUILT_PRODUCTS_DIR; };
 /* End PBXFileReference section */
+
+/* Begin PBXFileSystemSynchronizedBuildFileExceptionSet section */
+		B15000000000000000000065 /* Exceptions for "BisWidget" folder in "BisWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Info.plist,
+			);
+			target = B15000000000000000000060 /* BisWidgetExtension */;
+		};
+		B15000000000000000000066 /* Exceptions for "Bis" folder in "BisWidgetExtension" target */ = {
+			isa = PBXFileSystemSynchronizedBuildFileExceptionSet;
+			membershipExceptions = (
+				Assets.xcassets,
+				BisSettings.swift,
+				MealReminders.swift,
+				MealTracker.swift,
+				Pose.swift,
+			);
+			target = B15000000000000000000060 /* BisWidgetExtension */;
+		};
+/* End PBXFileSystemSynchronizedBuildFileExceptionSet section */
 
 /* Begin PBXFileSystemSynchronizedRootGroup section */
 		B15000000000000000000006 /* Bis */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B15000000000000000000066 /* Exceptions for "Bis" folder in "BisWidgetExtension" target */,
+			);
 			path = Bis;
 			sourceTree = "<group>";
 		};
 		B15000000000000000000007 /* BisTests */ = {
 			isa = PBXFileSystemSynchronizedRootGroup;
 			path = BisTests;
+			sourceTree = "<group>";
+		};
+		B15000000000000000000064 /* BisWidget */ = {
+			isa = PBXFileSystemSynchronizedRootGroup;
+			exceptions = (
+				B15000000000000000000065 /* Exceptions for "BisWidget" folder in "BisWidgetExtension" target */,
+			);
+			path = BisWidget;
 			sourceTree = "<group>";
 		};
 /* End PBXFileSystemSynchronizedRootGroup section */
@@ -49,6 +107,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B15000000000000000000068 /* Frameworks */ = {
+			isa = PBXFrameworksBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXFrameworksBuildPhase section */
 
 /* Begin PBXGroup section */
@@ -57,6 +122,7 @@
 			children = (
 				B15000000000000000000006 /* Bis */,
 				B15000000000000000000007 /* BisTests */,
+				B15000000000000000000064 /* BisWidget */,
 				B15000000000000000000003 /* Products */,
 			);
 			sourceTree = "<group>";
@@ -66,6 +132,7 @@
 			children = (
 				B15000000000000000000004 /* Bis.app */,
 				B15000000000000000000005 /* BisTests.xctest */,
+				B15000000000000000000061 /* BisWidgetExtension.appex */,
 			);
 			name = Products;
 			sourceTree = "<group>";
@@ -80,10 +147,12 @@
 				B15000000000000000000011 /* Sources */,
 				B15000000000000000000012 /* Frameworks */,
 				B15000000000000000000013 /* Resources */,
+				B15000000000000000000063 /* Embed Foundation Extensions */,
 			);
 			buildRules = (
 			);
 			dependencies = (
+				B15000000000000000000023 /* PBXTargetDependency */,
 			);
 			fileSystemSynchronizedGroups = (
 				B15000000000000000000006 /* Bis */,
@@ -114,6 +183,26 @@
 			productReference = B15000000000000000000005 /* BisTests.xctest */;
 			productType = "com.apple.product-type.bundle.unit-test";
 		};
+		B15000000000000000000060 /* BisWidgetExtension */ = {
+			isa = PBXNativeTarget;
+			buildConfigurationList = B15000000000000000000070 /* Build configuration list for PBXNativeTarget "BisWidgetExtension" */;
+			buildPhases = (
+				B15000000000000000000067 /* Sources */,
+				B15000000000000000000068 /* Frameworks */,
+				B15000000000000000000069 /* Resources */,
+			);
+			buildRules = (
+			);
+			dependencies = (
+			);
+			fileSystemSynchronizedGroups = (
+				B15000000000000000000064 /* BisWidget */,
+			);
+			name = BisWidgetExtension;
+			productName = BisWidgetExtension;
+			productReference = B15000000000000000000061 /* BisWidgetExtension.appex */;
+			productType = "com.apple.product-type.app-extension";
+		};
 /* End PBXNativeTarget section */
 
 /* Begin PBXProject section */
@@ -130,6 +219,9 @@
 					B15000000000000000000014 = {
 						CreatedOnToolsVersion = 26.2;
 						TestTargetID = B15000000000000000000010;
+					};
+					B15000000000000000000060 = {
+						CreatedOnToolsVersion = 27.2;
 					};
 				};
 			};
@@ -149,6 +241,7 @@
 			targets = (
 				B15000000000000000000010 /* Bis */,
 				B15000000000000000000014 /* BisTests */,
+				B15000000000000000000060 /* BisWidgetExtension */,
 			);
 		};
 /* End PBXProject section */
@@ -162,6 +255,13 @@
 			runOnlyForDeploymentPostprocessing = 0;
 		};
 		B15000000000000000000017 /* Resources */ = {
+			isa = PBXResourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
+		B15000000000000000000069 /* Resources */ = {
 			isa = PBXResourcesBuildPhase;
 			buildActionMask = 2147483647;
 			files = (
@@ -185,6 +285,13 @@
 			);
 			runOnlyForDeploymentPostprocessing = 0;
 		};
+		B15000000000000000000067 /* Sources */ = {
+			isa = PBXSourcesBuildPhase;
+			buildActionMask = 2147483647;
+			files = (
+			);
+			runOnlyForDeploymentPostprocessing = 0;
+		};
 /* End PBXSourcesBuildPhase section */
 
 /* Begin PBXTargetDependency section */
@@ -192,6 +299,11 @@
 			isa = PBXTargetDependency;
 			target = B15000000000000000000010 /* Bis */;
 			targetProxy = B15000000000000000000020 /* PBXContainerItemProxy */;
+		};
+		B15000000000000000000023 /* PBXTargetDependency */ = {
+			isa = PBXTargetDependency;
+			target = B15000000000000000000060 /* BisWidgetExtension */;
+			targetProxy = B15000000000000000000022 /* PBXContainerItemProxy */;
 		};
 /* End PBXTargetDependency section */
 
@@ -250,6 +362,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Bis/Bis.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
@@ -282,6 +395,7 @@
 			buildSettings = {
 				ASSETCATALOG_COMPILER_APPICON_NAME = AppIcon;
 				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = Bis/Bis.entitlements;
 				CODE_SIGN_STYLE = Automatic;
 				CURRENT_PROJECT_VERSION = 1;
 				DEVELOPMENT_TEAM = "";
@@ -347,6 +461,66 @@
 			};
 			name = Release;
 		};
+		B15000000000000000000071 /* Debug */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = BisWidget/BisWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = BisWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Bis;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.omrigawi.bis.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Debug;
+		};
+		B15000000000000000000072 /* Release */ = {
+			isa = XCBuildConfiguration;
+			buildSettings = {
+				ASSETCATALOG_COMPILER_GLOBAL_ACCENT_COLOR_NAME = AccentColor;
+				CODE_SIGN_ENTITLEMENTS = BisWidget/BisWidget.entitlements;
+				CODE_SIGN_STYLE = Automatic;
+				CURRENT_PROJECT_VERSION = 1;
+				DEVELOPMENT_TEAM = "";
+				GENERATE_INFOPLIST_FILE = YES;
+				INFOPLIST_FILE = BisWidget/Info.plist;
+				INFOPLIST_KEY_CFBundleDisplayName = Bis;
+				LD_RUNPATH_SEARCH_PATHS = (
+					"$(inherited)",
+					"@executable_path/Frameworks",
+					"@executable_path/../../Frameworks",
+				);
+				MARKETING_VERSION = 0.1;
+				PRODUCT_BUNDLE_IDENTIFIER = com.omrigawi.bis.widget;
+				PRODUCT_NAME = "$(TARGET_NAME)";
+				SKIP_INSTALL = YES;
+				STRING_CATALOG_GENERATE_SYMBOLS = YES;
+				SWIFT_APPROACHABLE_CONCURRENCY = YES;
+				SWIFT_DEFAULT_ACTOR_ISOLATION = MainActor;
+				SWIFT_EMIT_LOC_STRINGS = YES;
+				SWIFT_UPCOMING_FEATURE_MEMBER_IMPORT_VISIBILITY = YES;
+				SWIFT_VERSION = 6.0;
+				TARGETED_DEVICE_FAMILY = 1;
+			};
+			name = Release;
+		};
 /* End XCBuildConfiguration section */
 
 /* Begin XCConfigurationList section */
@@ -373,6 +547,15 @@
 			buildConfigurations = (
 				B15000000000000000000051 /* Debug */,
 				B15000000000000000000052 /* Release */,
+			);
+			defaultConfigurationIsVisible = 0;
+			defaultConfigurationName = Release;
+		};
+		B15000000000000000000070 /* Build configuration list for PBXNativeTarget "BisWidgetExtension" */ = {
+			isa = XCConfigurationList;
+			buildConfigurations = (
+				B15000000000000000000071 /* Debug */,
+				B15000000000000000000072 /* Release */,
 			);
 			defaultConfigurationIsVisible = 0;
 			defaultConfigurationName = Release;

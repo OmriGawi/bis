@@ -1,7 +1,11 @@
 import Foundation
 import Observation
+import WidgetKit
 
 /// The choices made in onboarding, kept on the device.
+///
+/// They live in the App Group's shared storage, next to the meals, so the
+/// widgets read the same daily goal as the app.
 ///
 /// The home screen reads `mealsPerDay` as its daily goal. The reminder times
 /// picked in onboarding go straight into `ReminderSettings`.
@@ -24,6 +28,7 @@ final class BisSettings {
         set {
             storedMealsPerDay = Self.clamp(newValue)
             defaults.set(storedMealsPerDay, forKey: Key.mealsPerDay)
+            WidgetCenter.shared.reloadAllTimelines()
         }
     }
 
@@ -36,7 +41,7 @@ final class BisSettings {
         static let mealsPerDay = "settings.mealsPerDay"
     }
 
-    init(defaults: UserDefaults = .standard) {
+    init(defaults: UserDefaults = .bisShared) {
         self.defaults = defaults
         hasFinishedOnboarding = defaults.bool(forKey: Key.onboardingDone)
 
