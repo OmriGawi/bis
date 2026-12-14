@@ -19,7 +19,8 @@ Tap "I ate something" and Bis eats with you; skip a meal and Bis gets hungry.
 The project is a plain checked-in `.xcodeproj` (no XcodeGen, no third-party packages).
 `Bis/`, `BisTests/` and `BisWidget/` are *synchronized folders*: any file you add to those folders,
 in Xcode or in Finder, joins its target automatically, so you rarely need to edit the project file.
-The widget also builds a few files from `Bis/` (`MealTracker.swift`, `Pose.swift` and `Assets.xcassets`);
+The widget also builds a few files from `Bis/` (`MealTracker.swift`, `BisSettings.swift`,
+`MealReminders.swift`, `Pose.swift` and `Assets.xcassets`);
 to share another file, tick `BisWidgetExtension` under *Target Membership* in Xcode's File inspector.
 
 ## Widgets
@@ -27,7 +28,7 @@ to share another file, tick `BisWidgetExtension` under *Target Membership* in Xc
 Bis has a small home screen widget (Bis's pose and "1 of 3") and two lock screen widgets
 (a circular ring and a rectangular row). Bis's pose follows the mood, like in the app.
 
-The app and the widget share today's meals through the App Group `group.com.omrigawi.bis`
+The app and the widget share today's meals and the chosen meals per day through the App Group `group.com.omrigawi.bis`
 (see `Bis/Bis.entitlements` and `BisWidget/BisWidget.entitlements`). After each meal the app asks
 the widgets to reload, and at local midnight the widgets start the new day at zero.
 

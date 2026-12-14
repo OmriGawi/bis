@@ -2,44 +2,51 @@ import SwiftUI
 import WidgetKit
 
 /// What a widget shows at one moment: today's meals and the goal.
-struct MealsEntry: TimelineEntry {
+nonisolated struct MealsEntry: TimelineEntry {
     let date: Date
     let mealsToday: Int
     let goal: Int
 
-    var pose: Pose { Pose(mood: Mood(meals: mealsToday, goal: goal)) }
+    @MainActor var pose: Pose { Pose(mood: Mood(meals: mealsToday, goal: goal)) }
 }
 
 /// Reads today's meals from the App Group the app writes to.
 ///
 /// The app reloads the widgets after each meal. The timeline also holds an
 /// entry for local midnight, so Bis gets hungry again when the day starts over.
-struct MealsProvider: TimelineProvider {
-    var defaults: UserDefaults = .bisShared
-    var calendar: Calendar = .autoupdatingCurrent
-
+///
+/// WidgetKit may call the provider from any thread, so it stays nonisolated and
+/// hops to the main actor, where the meal model lives, before reading it.
+nonisolated struct MealsProvider: TimelineProvider {
     func placeholder(in context: Context) -> MealsEntry {
-        MealsEntry(date: .now, mealsToday: 1, goal: MealTracker.defaultGoal)
+        MealsEntry(date: .now, mealsToday: 1, goal: 3)
     }
 
-    func getSnapshot(in context: Context, completion: @escaping (MealsEntry) -> Void) {
-        completion(context.isPreview ? placeholder(in: context) : entry(at: .now))
+    func getSnapshot(in context: Context, completion: @escaping @Sendable (MealsEntry) -> Void) {
+        if context.isPreview { return completion(placeholder(in: context)) }
+        Task { @MainActor in completion(Self.entry(at: .now)) }
     }
 
-    func getTimeline(in context: Context, completion: @escaping (Timeline<MealsEntry>) -> Void) {
-        completion(timeline(from: .now))
+    func getTimeline(in context: Context, completion: @escaping @Sendable (Timeline<MealsEntry>) -> Void) {
+        Task { @MainActor in completion(Self.timeline(from: .now)) }
     }
 
     /// Now, then local midnight, when the count starts again from zero.
-    func timeline(from now: Date) -> Timeline<MealsEntry> {
+    @MainActor static func timeline(
+        from now: Date, defaults: UserDefaults = .bisShared, calendar: Calendar = .autoupdatingCurrent
+    ) -> Timeline<MealsEntry> {
         let midnight = calendar.nextDate(
             after: now, matching: DateComponents(hour: 0, minute: 0), matchingPolicy: .nextTime
         ) ?? now.addingTimeInterval(24 * 60 * 60)
-        return Timeline(entries: [entry(at: now), entry(at: midnight)], policy: .atEnd)
+        let entries = [now, midnight].map { entry(at: $0, defaults: defaults, calendar: calendar) }
+        return Timeline(entries: entries, policy: .atEnd)
     }
 
-    func entry(at date: Date) -> MealsEntry {
-        let tracker = MealTracker(defaults: defaults, calendar: calendar, now: { date })
+    @MainActor static func entry(
+        at date: Date, defaults: UserDefaults = .bisShared, calendar: Calendar = .autoupdatingCurrent
+    ) -> MealsEntry {
+        let goal = BisSettings(defaults: defaults).mealsPerDay
+        let tracker = MealTracker(goal: goal, defaults: defaults, calendar: calendar, now: { date })
         return MealsEntry(date: date, mealsToday: tracker.mealsToday, goal: tracker.goal)
     }
 }
