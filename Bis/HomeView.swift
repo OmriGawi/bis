@@ -125,8 +125,8 @@ struct HomeView: View {
     private var cardCaption: String {
         let left = tracker.goal - tracker.mealsToday
         switch tracker.mood {
-        case .hungry, .full: return "meals today"
-        case .happy: return left == 1 ? "one more and I'm full" : "\(left) more and I'm full"
+        case .hungry, .full: return String(localized: "meals today")
+        case .happy: return String(localized: "\(left) more and I'm full")
         }
     }
 
@@ -171,7 +171,7 @@ struct MealDots: View {
                 if index < filled {
                     Circle()
                         .fill(.white.opacity(0.9))
-                        .overlay { Text("🍙").font(.system(size: 16)) }
+                        .overlay { Text(verbatim: "🍙").font(.system(size: 16)) }
                         .shadow(color: .black.opacity(0.12), radius: 4, y: 2)
                 } else {
                     Circle()
@@ -189,10 +189,10 @@ struct StreakLabel: View {
     let days: Int
 
     var body: some View {
-        Text("🔥 ^[\(days) day](inflect: true)")
+        Text("🔥 \(days) days")
             .contentTransition(.numericText(value: Double(days)))
             .animation(.spring, value: days)
-            .accessibilityLabel(Text("Streak: ^[\(days) day](inflect: true)"))
+            .accessibilityLabel(Text("Streak: \(days) days"))
     }
 }
 
@@ -246,7 +246,7 @@ struct DayDot: View {
             if isComplete {
                 Circle()
                     .fill(Color.bisOrange)
-                    .overlay { Text("🍙").font(.system(size: 18)) }
+                    .overlay { Text(verbatim: "🍙").font(.system(size: 18)) }
             } else {
                 Circle()
                     .strokeBorder(Color.primary.opacity(0.3), style: StrokeStyle(lineWidth: 1.5, dash: [4, 3]))

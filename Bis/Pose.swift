@@ -26,11 +26,11 @@ enum Pose: Equatable {
 
     var line: String {
         switch self {
-        case .eating: "Yum! Thanks 💛"
-        case .hungry: "I'm a little hungry 🥺"
-        case .happy: "That hit the spot 😊"
-        case .full: "All my meals. I'm so full 😌"
-        case .cheering: "We did it! A full day 🎉"
+        case .eating: String(localized: "Yum! Thanks 💛")
+        case .hungry: String(localized: "I'm a little hungry 🥺")
+        case .happy: String(localized: "That hit the spot 😊")
+        case .full: String(localized: "All my meals. I'm so full 😌")
+        case .cheering: String(localized: "We did it! A full day 🎉")
         }
     }
 

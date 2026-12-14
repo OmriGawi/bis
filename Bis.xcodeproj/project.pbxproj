@@ -60,6 +60,7 @@
 			membershipExceptions = (
 				Assets.xcassets,
 				BisSettings.swift,
+				Localizable.xcstrings,
 				MealReminders.swift,
 				MealTracker.swift,
 				Pose.swift,
@@ -231,6 +232,7 @@
 			knownRegions = (
 				en,
 				Base,
+				he,
 			);
 			mainGroup = B15000000000000000000002;
 			minimizedProjectReferenceProxies = 1;
