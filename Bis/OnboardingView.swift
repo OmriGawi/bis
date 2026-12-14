@@ -88,7 +88,7 @@ struct OnboardingView: View {
             }
         } label: {
             VStack(spacing: 4) {
-                Text("\(option)")
+                Text(option, format: .number)
                     .font(.system(size: 34, weight: .bold))
                 Text(String(repeating: "🍙", count: option))
                     .font(.caption)

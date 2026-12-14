@@ -52,6 +52,8 @@ struct DayScene: View {
                 hills(in: size)
             }
         }
+        // The scene is a picture: the sun keeps its place in Hebrew too.
+        .environment(\.layoutDirection, .leftToRight)
         .ignoresSafeArea()
         .accessibilityHidden(true)
     }

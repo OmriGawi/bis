@@ -1,0 +1,730 @@
+{
+  "sourceLanguage" : "en",
+  "strings" : {
+    "%@, %lld of %lld meals" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%1$@, %2$lld מתוך %3$lld ארוחות"
+          }
+        }
+      }
+    },
+    "%lld meals a day" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld meal a day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld meals a day"
+                }
+              }
+            }
+          }
+        },
+        "he" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "ארוחה אחת ביום"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "שתי ארוחות ביום"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld ארוחות ביום"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld more and I'm full" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "one more and I'm full"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "%lld more and I'm full"
+                }
+              }
+            }
+          }
+        },
+        "he" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "עוד אחת ואני שבע"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "עוד שתיים ואני שבע"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "עוד %lld ואני שבע"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "%lld of %lld" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "%lld מתוך %lld"
+          }
+        }
+      }
+    },
+    "A dot fills when every meal of the day is logged." : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "נקודה מתמלאת כשכל הארוחות של היום נרשמו."
+          }
+        }
+      }
+    },
+    "A little something is enough to start the day." : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "גם משהו קטן מספיק כדי להתחיל את היום."
+          }
+        }
+      }
+    },
+    "All meals" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כל הארוחות"
+          }
+        }
+      }
+    },
+    "All my meals. I'm so full 😌" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כל הארוחות בבטן. אני מפוצץ 😌"
+          }
+        }
+      }
+    },
+    "Allow notifications" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לאפשר התראות"
+          }
+        }
+      }
+    },
+    "Bis" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ביס"
+          }
+        }
+      }
+    },
+    "Bis is cheering" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ביס חוגג"
+          }
+        }
+      }
+    },
+    "Bis is eating" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ביס אוכל"
+          }
+        }
+      }
+    },
+    "Bis is full" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ביס שבע"
+          }
+        }
+      }
+    },
+    "Bis is happy" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ביס שמח"
+          }
+        }
+      }
+    },
+    "Bis is hungry" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ביס רעב"
+          }
+        }
+      }
+    },
+    "Bis is thinking about food" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ביס חושב על אוכל"
+          }
+        }
+      }
+    },
+    "Bis is waving hello" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ביס מנופף לשלום"
+          }
+        }
+      }
+    },
+    "Bis needs your OK before reminders can ring." : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ביס צריך את האישור שלך כדי שהתזכורות יוכלו לצלצל."
+          }
+        }
+      }
+    },
+    "Bis only nudges you about a meal you haven't logged yet." : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ביס מזכיר רק על ארוחה שעוד לא נרשמה."
+          }
+        }
+      }
+    },
+    "Breakfast" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ארוחת בוקר"
+          }
+        }
+      }
+    },
+    "Can I nudge you at mealtimes? 🍙" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אפשר להזכיר לך כשמגיע זמן לאכול? 🍙"
+          }
+        }
+      }
+    },
+    "Dinner" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ארוחת ערב"
+          }
+        }
+      }
+    },
+    "Dinner time? Let's eat together 🍙" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ארוחת ערב? נאכל ביחד 🍙"
+          }
+        }
+      }
+    },
+    "Done" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "סיום"
+          }
+        }
+      }
+    },
+    "Good morning! Breakfast? 🍙" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בוקר טוב! ארוחת בוקר? 🍙"
+          }
+        }
+      }
+    },
+    "Grab a bite, I'll wait right here." : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לוקחים ביס? אני מחכה כאן."
+          }
+        }
+      }
+    },
+    "Hi Bis 👋" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "היי ביס 👋"
+          }
+        }
+      }
+    },
+    "Hi, I'm Bis!" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "היי, אני ביס!"
+          }
+        }
+      }
+    },
+    "How many meals a day?" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כמה ארוחות ביום?"
+          }
+        }
+      }
+    },
+    "I ate something 🍽" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אכלתי משהו 🍽"
+          }
+        }
+      }
+    },
+    "I'll only remind you if you haven't eaten yet." : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אזכיר לך רק אם עוד לא אכלת."
+          }
+        }
+      }
+    },
+    "I'll remind you for your 3 main meals." : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אזכיר לך על שלוש הארוחות העיקריות."
+          }
+        }
+      }
+    },
+    "I'm a little hungry 🥺" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אני קצת רעב 🥺"
+          }
+        }
+      }
+    },
+    "I'm a little onigiri. I'll remind you to eat, gently." : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "אני אוניגירי קטן. אזכיר לך לאכול, בעדינות."
+          }
+        }
+      }
+    },
+    "Lunch" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ארוחת צהריים"
+          }
+        }
+      }
+    },
+    "Meal reminders" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "תזכורות לארוחות"
+          }
+        }
+      }
+    },
+    "My week" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "השבוע שלי"
+          }
+        }
+      }
+    },
+    "Next" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הבא"
+          }
+        }
+      }
+    },
+    "Not all meals" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לא כל הארוחות"
+          }
+        }
+      }
+    },
+    "Not now" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "לא עכשיו"
+          }
+        }
+      }
+    },
+    "Notifications for Bis are off, so reminders can't ring." : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ההתראות של ביס כבויות, אז התזכורות לא יכולות לצלצל."
+          }
+        }
+      }
+    },
+    "One more meal and we can rest easy." : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עוד ארוחה אחת ואפשר לנוח בשקט."
+          }
+        }
+      }
+    },
+    "Psst… lunch? I'm getting hungry 🍙" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "פססט… צהריים? אני מתחיל להיות רעב 🍙"
+          }
+        }
+      }
+    },
+    "Remind me" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "תזכיר לי"
+          }
+        }
+      }
+    },
+    "Remind me at" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "להזכיר לי בשעה"
+          }
+        }
+      }
+    },
+    "See how Bis feels and how many meals you've had today." : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "איך ביס מרגיש וכמה ארוחות היו לך היום."
+          }
+        }
+      }
+    },
+    "Settings" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "הגדרות"
+          }
+        }
+      }
+    },
+    "Shows my week" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מציג את השבוע שלי"
+          }
+        }
+      }
+    },
+    "Skip" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "דילוג"
+          }
+        }
+      }
+    },
+    "Streak: %lld days" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Streak: %lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "Streak: %lld days"
+                }
+              }
+            }
+          }
+        },
+        "he" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "רצף: יום אחד"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "רצף: יומיים"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "רצף: %lld ימים"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "That hit the spot 😊" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "בדיוק מה שהיה חסר לי 😊"
+          }
+        }
+      }
+    },
+    "Turn on notifications in Settings" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "להפעיל התראות בהגדרות"
+          }
+        }
+      }
+    },
+    "We did it! A full day 🎉" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "עשינו את זה! יום מלא 🎉"
+          }
+        }
+      }
+    },
+    "When should I remind you?" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "מתי להזכיר לך?"
+          }
+        }
+      }
+    },
+    "Yes, please" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "כן, בבקשה"
+          }
+        }
+      }
+    },
+    "Yum! Thanks 💛" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "יאמי! תודה 💛"
+          }
+        }
+      }
+    },
+    "meals today" : {
+      "localizations" : {
+        "he" : {
+          "stringUnit" : {
+            "state" : "translated",
+            "value" : "ארוחות היום"
+          }
+        }
+      }
+    },
+    "🔥 %lld days" : {
+      "localizations" : {
+        "en" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🔥 %lld day"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🔥 %lld days"
+                }
+              }
+            }
+          }
+        },
+        "he" : {
+          "variations" : {
+            "plural" : {
+              "one" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🔥 יום אחד"
+                }
+              },
+              "two" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🔥 יומיים"
+                }
+              },
+              "other" : {
+                "stringUnit" : {
+                  "state" : "translated",
+                  "value" : "🔥 %lld ימים"
+                }
+              }
+            }
+          }
+        }
+      }
+    }
+  },
+  "version" : "1.0"
+}

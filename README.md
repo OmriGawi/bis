@@ -35,6 +35,15 @@ the widgets to reload, and at local midnight the widgets start the new day at ze
 To add one: long-press the home screen (or the lock screen → *Customize*), tap **Edit → Add Widget**
 (or the widget area on the lock screen), and pick **Bis**.
 
+## Languages
+
+Bis speaks English and Hebrew (ביס) and follows the phone's language; in Hebrew the whole app runs right to left.
+Every string, including the reminders and the widgets, lives in one String Catalog, `Bis/Localizable.xcstrings`
+(the widget builds it too). The home screen name is in `Bis/InfoPlist.xcstrings`.
+`LocalizationTests` fails if a string in code is missing from the catalog or has no Hebrew,
+so add the Hebrew together with any new text. To try Hebrew in the simulator, set the phone's language to עברית,
+or in Xcode pick *Product → Scheme → Edit Scheme → Run → Options → App Language → Hebrew*.
+
 ## Requirements
 
 - A Mac with Xcode 26 or newer (it must include the iOS 26 SDK or newer)
